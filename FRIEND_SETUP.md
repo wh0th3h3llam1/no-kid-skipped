@@ -43,3 +43,20 @@ Then delete local copies: `rm .env.local data/portal-totp-qr.png`
 npm run secrets:init && npm start
 ```
 Everything works; xAI/1Password show "not configured" in the Proof drawer.
+
+## Option B: friend uses YOUR 1Password via a service account (no 1Password app needed on their laptop)
+Owner (you), once, on my.1password.com:
+1. Vault **Holiday Help** → New item → **API Credential** (or Password) titled exactly **nks-secrets**.
+   Add a field named exactly **XAI_API_KEY** (type: password/concealed) with the xAI key.
+2. Developer → **Service Accounts** → New → name `nks-backend` → vault **Holiday Help**, **Read** only → Create.
+   Copy the `ops_…` token once and send it to your friend privately (1Password share link, not chat/email text).
+
+Friend, on their laptop:
+```bash
+brew install node@22 cloudflared 1password-cli
+git clone https://github.com/wh0th3h3llam1/no-kid-skipped.git && cd no-kid-skipped
+npm install && npm run build && npm run secrets:init
+read -rs OP_SERVICE_ACCOUNT_TOKEN && export OP_SERVICE_ACCOUNT_TOKEN   # paste token, Enter
+npm run start:sa          # terminal 1
+cloudflared tunnel --url http://localhost:8787   # terminal 2 → public link
+```
