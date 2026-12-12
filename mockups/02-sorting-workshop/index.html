@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Kid Skipped · Sorting Workshop (mockup 2)</title>
+<meta name="description" content="Mockup 2 of 3: a kinetic 3D sorting workshop where three elves find, check and file holiday toy programs while 1Password keeps every secret.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+/* Direction 2 · Sorting Workshop · daylight kraft-paper kinetic machine. critique: one machine, one story; text on solid paper plates; 3D carries the motion. */
+:root {
+  --paper: #efe6d4;
+  --paper-2: #e4d7bd;
+  --plaster: #e9dfcb;
+  --kraft: #c79f6a;
+  --wood: #8a5a36;
+  --wood-2: #94633d;
+  --wood-3: #7d5130;
+  --wood-4: #9d6e45;
+  --ink: #24180f;
+  --ink-2: #4a3a2c;
+  --red: #b8322a;
+  --holly: #2e5a3a;
+  --steel: #3d5a4c;
+  --brass: #b3893f;
+  --grey: #9a9286;
+  --skin: #e9c7a1;
+  --snow: #fbfaf6;
+  --sky: #dfe6e6;
+  --sky-2: #c9d5d6;
+  --rubber: #3a2e25;
+  --shadow: 0 10px 24px -12px rgb(36 24 15 / 0.35), 0 2px 4px -2px rgb(36 24 15 / 0.18);
+  --f-display: "Bricolage Grotesque", "Public Sans", sans-serif;
+  --f-body: "Public Sans", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--brass); color: var(--ink); }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 700; color: var(--ink); margin: 0; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 5vw, 4.4rem); line-height: 0.98; letter-spacing: -0.03em; font-variation-settings: "wdth" 100, "opsz" 96; }
+h2 { font-size: clamp(1.7rem, 2.5vw, 2.3rem); line-height: 1.05; letter-spacing: -0.02em; font-variation-settings: "wdth" 96, "opsz" 48; }
+h3 { font-size: 1.05rem; letter-spacing: -0.01em; }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: 3px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; transition: none; }
+
+#scene { position: fixed; inset: 0; z-index: 0; }
+#scene canvas { display: block; width: 100%; height: 100%; }
+.no-webgl #scene { display: none; }
+#scene-status { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2; background: var(--paper); border: 1px solid var(--ink); border-radius: 999px; padding: 6px 14px; font-size: 14px; transition: opacity 300ms var(--ease-out); }
+#scene-status[hidden] { display: none; }
+
+/* nav */
+.nav { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: min(1320px, 100% - 24px); z-index: 20; display: flex; align-items: center; gap: 18px; background: var(--paper); border: 1px solid var(--ink); border-radius: 999px; padding: 6px 8px 6px 18px; box-shadow: var(--shadow); }
+.wordmark { font-family: var(--f-display); font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; white-space: nowrap; font-variation-settings: "wdth" 88; text-decoration: none; }
+.steps { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 auto; padding: 0; list-style: none; width: min(560px, 50vw); }
+.steps a { display: block; text-align: center; padding: 6px 4px; font-size: 14px; text-decoration: none; color: var(--ink-2); transition: color 160ms ease; }
+.steps a[aria-current="step"] { color: var(--ink); font-weight: 600; }
+.steps .marker { position: absolute; left: 0; bottom: 0; width: calc(100% / 6); height: 2px; background: var(--red); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 300ms var(--ease-out), opacity 200ms ease; opacity: var(--on, 0); }
+.nav-tools { display: flex; align-items: center; gap: 8px; }
+.badge { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--paper-2); color: var(--ink); white-space: nowrap; }
+.toggle { border: 1px solid var(--ink); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 14px; white-space: nowrap; transition: background-color 160ms ease, color 160ms ease; }
+.toggle[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* sections + plates */
+main { position: relative; z-index: 1; }
+.step { min-height: 125vh; display: flex; align-items: center; pointer-events: none; }
+.step.hero { min-height: 100vh; }
+.wrap { width: min(1320px, 100% - 48px); margin-inline: auto; }
+.plate { pointer-events: auto; background: var(--paper); border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px 30px; max-width: 450px; display: grid; gap: 16px; }
+.hero .plate { max-width: 500px; padding: 34px 34px 30px; }
+.lede { font-size: 1.12rem; color: var(--ink-2); max-width: 36ch; }
+.line { display: block; overflow: clip; padding-bottom: 0.06em; }
+.line > span { display: block; }
+.note { font-size: 14px; color: var(--ink-2); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { border: 1px solid var(--ink); border-radius: 999px; padding: 11px 20px; font-weight: 600; font-size: 16px; background: transparent; transition: transform 140ms var(--ease-out), background-color 160ms ease, color 160ms ease; }
+.btn.primary { background: var(--ink); color: var(--paper); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { cursor: default; opacity: 0.55; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover { transform: translateY(-1px); }
+  .btn:not(.primary):not(:disabled):hover { background: var(--paper-2); }
+  .programs button:hover { background: var(--paper-2); }
+}
+.demo-control { display: grid; gap: 6px; }
+.demo-control .label { font-size: 13px; color: var(--ink-2); }
+.btn.demo { border-style: dashed; }
+
+.programs { list-style: none; margin: 0; padding: 0; display: grid; }
+.programs li + li { border-top: 1px solid var(--paper-2); }
+.programs button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 6px; border: 0; background: transparent; border-radius: 8px; text-align: left; transition: background-color 160ms ease; }
+.programs .name { font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; border: 1px solid currentColor; border-radius: 999px; padding: 1px 10px 1px 7px; white-space: nowrap; }
+.chip svg { width: 14px; height: 14px; }
+.s-open { color: var(--holly); } .s-closed { color: var(--ink-2); } .s-conflict { color: var(--red); } .s-notyet { color: var(--steel); }
+.record { font-family: var(--f-mono); font-size: 13.5px; line-height: 1.6; background: var(--paper-2); border-radius: 8px; padding: 14px 16px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.record .k { color: var(--steel); } .record .q { color: var(--red); }
+.disclose { display: grid; gap: 14px; }
+.disclose ul { margin: 4px 0 0; padding-left: 18px; }
+.disclose li { margin: 2px 0; }
+.fill-list { margin: 0; padding-left: 18px; font-size: 15px; }
+.status-line { font-size: 15px; font-weight: 600; color: var(--holly); min-height: 1.5em; }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.timeline li { display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 10px; color: var(--ink-2); }
+.timeline li svg { width: 20px; height: 20px; }
+.timeline li .tick { opacity: 0; transition: opacity 200ms ease; }
+.timeline li[data-done="true"] { color: var(--ink); }
+.timeline li[data-done="true"] .tick { opacity: 1; }
+.timeline li[data-done="true"] .ring { fill: var(--holly); stroke: var(--holly); }
+
+/* elf rail */
+.elves { position: fixed; right: 12px; bottom: 12px; z-index: 15; background: var(--paper); border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 14px; display: grid; gap: 6px; width: 300px; font-size: 14px; }
+.elves div { display: grid; grid-template-columns: 18px 64px 1fr; gap: 8px; align-items: center; }
+.elves svg { width: 18px; height: 18px; }
+.elves b { font-weight: 600; }
+.elves span { color: var(--ink-2); }
+
+/* tooltip, panel, toast */
+#tip { position: fixed; z-index: 30; pointer-events: none; background: var(--paper); border: 1px solid var(--ink); border-radius: 8px; padding: 5px 10px; font-size: 14px; opacity: 0; transform: translate(14px, 14px); transition: opacity 120ms ease; white-space: nowrap; }
+#tip.on { opacity: 1; }
+#tip small { color: var(--ink-2); font-size: 12.5px; display: block; }
+#panel { position: fixed; z-index: 25; right: 12px; top: 76px; bottom: 12px; width: min(390px, 100% - 24px); background: var(--paper); border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px 26px; overflow: auto; transform: translateX(calc(100% + 24px)); transition: transform 340ms var(--ease-drawer); display: grid; align-content: start; gap: 14px; }
+#panel.open { transform: translateX(0); }
+#panel .close { justify-self: end; border: 1px solid var(--ink); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+#panel dl { margin: 0; display: grid; grid-template-columns: 96px 1fr; gap: 6px 12px; font-size: 15px; }
+#panel dt { color: var(--ink-2); }
+#panel dd { margin: 0; }
+#panel blockquote { margin: 0; font-family: var(--f-mono); font-size: 13.5px; background: var(--paper-2); border-radius: 8px; padding: 12px 14px; }
+#toast { position: fixed; z-index: 40; left: 50%; bottom: 24px; width: min(460px, 100% - 24px); background: var(--ink); color: var(--paper); border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow); transform: translate(-50%, calc(100% + 40px)); transition: transform 320ms var(--ease-out); display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; font-size: 15px; }
+#toast.on { transform: translate(-50%, 0); }
+#toast svg { width: 22px; height: 22px; color: var(--brass); }
+#toast b { display: block; }
+
+footer { position: relative; z-index: 1; padding: 0 0 120px; pointer-events: none; }
+footer .plate { max-width: 640px; font-size: 14px; color: var(--ink-2); }
+
+@media (max-width: 900px) {
+  .steps { display: none; }
+  .step { align-items: flex-end; padding-bottom: 14vh; }
+  .elves { display: none; }
+  .plate { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #panel, #toast, .steps .marker { transition-property: opacity; }
+  #panel { transform: none; opacity: 0; pointer-events: none; }
+  #panel.open { opacity: 1; pointer-events: auto; }
+}
+html[data-motion="reduced"] #panel { transform: none; opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
+html[data-motion="reduced"] #panel.open { opacity: 1; pointer-events: auto; }
+html[data-motion="reduced"] #toast { transition: opacity 200ms ease; transform: translate(-50%, 0); opacity: 0; }
+html[data-motion="reduced"] #toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="scene" aria-hidden="true"></div>
+<p id="scene-status" role="status">Building the workshop</p>
+
+<header class="nav">
+  <a class="wordmark" href="#top">No Kid Skipped</a>
+  <ul class="steps" aria-label="Story steps">
+    <li><a href="#find" data-go="1">Find</a></li>
+    <li><a href="#check" data-go="2">Check</a></li>
+    <li><a href="#disclose" data-go="3">Disclose</a></li>
+    <li><a href="#approve" data-go="4">Approve</a></li>
+    <li><a href="#watch" data-go="5">Watch</a></li>
+    <li><a href="#pickup" data-go="6">Pickup</a></li>
+    <li class="marker" aria-hidden="true"></li>
+  </ul>
+  <div class="nav-tools">
+    <span class="badge">Demo data</span>
+    <button class="toggle" id="motion-toggle" aria-pressed="false">Reduce motion</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="step hero" data-step="0" aria-labelledby="h-hero">
+    <div class="wrap">
+      <div class="plate">
+        <h1 id="h-hero"><span class="line"><span>No kid skipped</span></span><span class="line"><span>this year.</span></span></h1>
+        <p class="lede">Three elves find toy programs, and you approve every step.</p>
+        <div class="actions">
+          <button class="btn primary" data-go="1">Run the line</button>
+          <button class="btn" data-go="3">See what stays private</button>
+        </div>
+        <p class="note">Demo data: a synthetic family in ZIP 94103, two kids, transit only.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" id="find" data-step="1" aria-labelledby="h-find">
+    <div class="wrap"><div class="plate">
+      <h2 id="h-find">Scout reads only the official pages</h2>
+      <p>Scout Elf opens each program's own site and returns the facts with every rule quoted word for word. Four programs came back.</p>
+      <ul class="programs" aria-label="Programs found">
+        <li><button data-open="bayview"><span class="name">Bayview Holiday Toy Portal</span><span class="chip s-open" data-chip="bayview"></span></button></li>
+        <li><button data-open="hilltop"><span class="name">Hilltop Family Gift Program</span><span class="chip s-conflict" data-chip="hilltop"></span></button></li>
+        <li><button data-open="harbor"><span class="name">Harbor Lights Toy Giveaway</span><span class="chip s-closed" data-chip="harbor"></span></button></li>
+        <li><button data-open="late"><span class="name">Bayview Late Signup</span><span class="chip s-notyet" data-chip="late"></span></button></li>
+      </ul>
+    </div></div>
+  </section>
+
+  <section class="step" id="check" data-step="2" aria-labelledby="h-check">
+    <div class="wrap"><div class="plate">
+      <h2 id="h-check">No quote, no stamp</h2>
+      <p>The xAI API checks every record before it reaches you: all fields present, every rule backed by a quote. Late Signup has no quoted opening date, so it waits.</p>
+<pre class="record" aria-label="Record from Scout Elf, checked by xAI (demo)">{
+  <span class="k">"name"</span>: "Hilltop Family Gift Program",
+  <span class="k">"eligibility_class"</span>: "possibly_eligible",
+  <span class="k">"duplicate_rule"</span>: <span class="q">"Families registered with another toy program this season are not eligible."</span>,
+  <span class="k">"checked_by"</span>: "xAI API (demo record)"
+}</pre>
+    </div></div>
+  </section>
+
+  <section class="step" id="disclose" data-step="3" aria-labelledby="h-disclose">
+    <div class="wrap"><div class="plate">
+      <h2 id="h-disclose">Three facts leave the house</h2>
+      <div class="disclose">
+        <div><h3>Shared with Bayview</h3><ul><li>ZIP 94103</li><li>Household of 3</li><li>Ages 4–6 and 9–11</li></ul></div>
+        <div><h3>Stays in your locked drawer</h3><p>Names, birthdates, documents, ID numbers, your family's story.</p></div>
+        <div><h3>Bring to pickup</h3><p>Photo ID and proof of address.</p></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="step" id="approve" data-step="4" aria-labelledby="h-approve">
+    <div class="wrap"><div class="plate">
+      <h2 id="h-approve">The safe never opens for an elf</h2>
+      <p>Helper Elf asks to sign in to the Bayview portal. You approve, 1Password fills the login and one-time code, and the elf only gets a sealed envelope.</p>
+      <ul class="fill-list" aria-label="Fields Helper Elf will fill">
+        <li>ZIP, household size, age bands: filled by Helper Elf</li>
+        <li>Documents and ID: parent provides at pickup</li>
+      </ul>
+      <div class="actions">
+        <button class="btn primary" id="approve-signin">Approve sign-in</button>
+        <button class="btn" id="approve-submit" hidden>Approve submission</button>
+      </div>
+      <p class="status-line" id="approve-status" role="status"></p>
+      <p class="note">Mockup: the real build shows the actual 1Password prompt on your phone.</p>
+    </div></div>
+  </section>
+
+  <section class="step" id="watch" data-step="5" aria-labelledby="h-watch">
+    <div class="wrap"><div class="plate">
+      <h2 id="h-watch">Watch Elf speaks up only on change</h2>
+      <p>Every 30 minutes it re-checks your shortlist and reports what changed, in two sentences. Flip the switch to open Late Signup.</p>
+      <div class="demo-control">
+        <span class="label">Demo control</span>
+        <div><button class="btn demo" data-open-late>Open Bayview Late Signup</button></div>
+      </div>
+      <p class="note">In this demo the switch fires the routine by hand.</p>
+    </div></div>
+  </section>
+
+  <section class="step" id="pickup" data-step="6" aria-labelledby="h-pickup">
+    <div class="wrap"><div class="plate">
+      <h2 id="h-pickup">Pickup on Dec 19, 5 to 7 PM</h2>
+      <ol class="timeline" id="timeline">
+        <li data-k="found" data-done="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle class="ring" cx="10" cy="10" r="8"/><path class="tick" d="M6 10.5l2.6 2.6L14 7.6" stroke="var(--paper)"/></svg>Found by Scout Elf</li>
+        <li data-k="checked" data-done="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle class="ring" cx="10" cy="10" r="8"/><path class="tick" d="M6 10.5l2.6 2.6L14 7.6" stroke="var(--paper)"/></svg>Checked by xAI</li>
+        <li data-k="approved"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle class="ring" cx="10" cy="10" r="8"/><path class="tick" d="M6 10.5l2.6 2.6L14 7.6" stroke="var(--paper)"/></svg>Parent approved</li>
+        <li data-k="submitted"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle class="ring" cx="10" cy="10" r="8"/><path class="tick" d="M6 10.5l2.6 2.6L14 7.6" stroke="var(--paper)"/></svg>Submitted</li>
+        <li data-k="received"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle class="ring" cx="10" cy="10" r="8"/><path class="tick" d="M6 10.5l2.6 2.6L14 7.6" stroke="var(--paper)"/></svg>Received (demo)</li>
+        <li data-k="pickup"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle class="ring" cx="10" cy="10" r="8"/><path class="tick" d="M6 10.5l2.6 2.6L14 7.6" stroke="var(--paper)"/></svg>Pickup at Bayview Rec Center, near the T line</li>
+      </ol>
+      <p>Bring photo ID and proof of address. Proof of address went to the coordinator by a 1Password link: one recipient, expires in 7 days.</p>
+    </div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><div class="plate">
+    <p>Mockup 2 of 3, Sorting Workshop. Every program, family and approval here is demo data; nothing on this page calls a live integration. Built with Three.js, GSAP and Lenis; all 3D is procedural.</p>
+    <div><button class="btn" id="reset">Reset demo</button></div>
+  </div></div>
+</footer>
+
+<aside class="elves" aria-label="Elf status">
+  <div><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.3 12.3L17 17"/></svg><b>Scout</b><span id="elf-scout">Searching official pages</span></div>
+  <div><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16l2.5-.6L16 6l-1.9-1.9-9.5 9.5L4 16z"/><path d="M12.6 5.6l1.9 1.9"/></svg><b>Helper</b><span id="elf-helper">Waiting for your approval</span></div>
+  <div><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h6M10 4v2M6.5 6h7l1 9h-9l1-9z"/><path d="M8.5 15v2h3v-2"/></svg><b>Watch</b><span id="elf-watch">Watching 4 programs</span></div>
+</aside>
+
+<div id="tip" role="presentation"></div>
+<aside id="panel" role="dialog" aria-modal="false" aria-labelledby="panel-title" tabindex="-1">
+  <button class="close" id="panel-close">Close</button>
+  <div id="panel-body"></div>
+</aside>
+<div id="toast" role="status" aria-live="polite">
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h6M10 4v2M6.5 6h7l1 9h-9l1-9z"/><path d="M8.5 15v2h3v-2"/></svg>
+  <div id="toast-text"></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ---------------- tokens, data, DOM state ---------------- */
+const root = document.documentElement;
+const cssv = n => getComputedStyle(root).getPropertyValue('--' + n).trim();
+const C = {};
+['paper','paper-2','plaster','kraft','wood','wood-2','wood-3','wood-4','ink','ink-2','red','holly','steel','brass','grey','skin','snow','sky','sky-2','rubber'].forEach(k => C[k] = cssv(k));
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const G = window.gsap, ST = window.ScrollTrigger;
+
+const ICON = {
+  open: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 8.5l3 3 6-6.5"/></svg>',
+  closed: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8l7.6-7.6"/></svg>',
+  conflict: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2.5l6 11H2l6-11z"/><path d="M8 7v3M8 11.6v.4"/></svg>',
+  notyet: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.4"/></svg>'
+};
+const P = {
+  bayview: { name: 'Bayview Holiday Toy Portal', short: 'Bayview', status: 'open', statusText: 'Open, eligible', bin: 0,
+    facts: [['Deadline','Dec 16'],['Pickup','Dec 19, 5–7 PM, Bayview Rec Center (T line)'],['Bring','Photo ID, proof of address'],['Class','Eligible']],
+    quote: '"Families in San Francisco with children ages 0 to 12 may register through Dec 16."', stamp: ['Checked','quote ok'], ribbon: 'red' },
+  hilltop: { name: 'Hilltop Family Gift Program', short: 'Hilltop', status: 'conflict', statusText: 'Conflict', bin: 1,
+    facts: [['Status','Open'],['Why not','Family already applied to Bayview'],['Class','Possibly eligible']],
+    quote: '"Families registered with another toy program this season are not eligible."', stamp: ['Checked','rule quoted'], ribbon: 'holly' },
+  harbor: { name: 'Harbor Lights Toy Giveaway', short: 'Harbor Lights', status: 'closed', statusText: 'Closed', bin: 2,
+    facts: [['Status','Registration closed Dec 5'],['Class','Closed']],
+    quote: '"Registration closed December 5."', stamp: ['Checked','closed'], ribbon: 'red' },
+  late: { name: 'Bayview Late Signup', short: 'Late Signup', status: 'notyet', statusText: 'Not open yet', bin: 3,
+    facts: [['Status','Not open yet'],['Pickup','Evening, transit friendly'],['Class','Needs checking']],
+    quote: 'No opening date is quoted on the page. Watch Elf re-checks every 30 minutes.', stamp: ['Missing','quote'], ribbon: 'holly' }
+};
+const ORDER = ['bayview','hilltop','harbor','late'];
+const EXTRA = {
+  'elf-scout': { name: 'Scout Elf', body: 'Reads only official program pages and returns facts as JSON with the rule quoted. Never guesses open status or eligibility.', facts: [['Skill','/extract-program-facts'],['State','Searching']] },
+  'elf-helper': { name: 'Helper Elf', body: 'Signs in through 1Password, fills only ZIP, household size and age bands, then stops for your approval before submitting.', facts: [['Skill','/prepare-application'],['Sees','A sealed login, never the password']] },
+  'elf-watch': { name: 'Watch Elf', body: 'Re-checks the shortlist on a routine and messages you only when something changes.', facts: [['Skill','/check-for-changes'],['Routine','Every 30 minutes (demo: by hand)']] },
+  drawer: { name: 'Your locked drawer', body: 'Names, birthdates, documents, ID numbers and your family\'s story stay here. Nothing in this drawer goes to an elf or a program.', facts: [['Shared','Nothing'],['At pickup','You bring photo ID and proof of address']] },
+  vault: { name: '1Password vault', body: 'Holds the Bayview portal login with its one-time code, plus a synthetic proof of address and report card. No elf ever sees inside.', facts: [['Items','Login + one-time code, 2 documents'],['Share','1 recipient, expires in 7 days']] }
+};
+
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+const state = { prog: 0, approved: false, submitted: false, lateOpen: false, focus: null, hover: null, reduced: mq.matches };
+const anim = { intro: state.reduced ? 1 : 0, belt: state.reduced ? 0 : 0, dial: 0, hatch: 0, env: 0, paper: 0, flag: 0, jar: 0, late: 0, craneX: null, alert: 0 };
+
+function chip(id) {
+  const p = P[id];
+  return `${ICON[p.status]}${p.statusText}`;
+}
+function renderChips() {
+  ORDER.forEach(id => { const el = $(`[data-chip="${id}"]`); el.innerHTML = chip(id); el.className = 'chip s-' + P[id].status; });
+}
+renderChips();
+
+/* motion toggle */
+const motionBtn = $('#motion-toggle');
+function setReduced(v) {
+  state.reduced = v;
+  root.dataset.motion = v ? 'reduced' : 'full';
+  motionBtn.setAttribute('aria-pressed', String(v));
+  if (v) { stopLenis(); anim.intro = 1; } else startLenis();
+}
+motionBtn.addEventListener('click', () => setReduced(!state.reduced));
+
+/* Lenis on the GSAP ticker */
+let lenis = null;
+function startLenis() {
+  if (lenis || state.reduced || !window.Lenis) return;
+  lenis = new window.Lenis({ autoRaf: false, lerp: 0.085 });
+  if (ST) lenis.on('scroll', ST.update);
+}
+function stopLenis() { if (!lenis) return; lenis.destroy(); lenis = null; }
+if (G) { if (ST) G.registerPlugin(ST); G.ticker.add(t => { if (lenis) lenis.raf(t * 1000); }); G.ticker.lagSmoothing(0); }
+setReduced(state.reduced);
+
+/* scroll progress: continuous index between section centres */
+const sections = $$('[data-step]');
+let centers = [];
+function measure() { centers = sections.map(s => { const r = s.getBoundingClientRect(); return r.top + scrollY + r.height / 2; }); }
+function computeProg() {
+  const c = scrollY + innerHeight / 2;
+  if (c <= centers[0]) return 0;
+  for (let i = 0; i < centers.length - 1; i++) {
+    if (c < centers[i + 1]) return i + (c - centers[i]) / (centers[i + 1] - centers[i]);
+  }
+  return centers.length - 1;
+}
+const marker = $('.steps .marker');
+const stepLinks = $$('.steps a');
+function onScroll() {
+  state.prog = computeProg();
+  const idx = Math.round(state.prog);
+  marker.style.setProperty('--i', Math.max(0, idx - 1));
+  marker.style.setProperty('--on', idx >= 1 ? 1 : 0);
+  stepLinks.forEach((a, i) => { if (i === idx - 1) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
+  $('#elf-scout').textContent = state.prog < 1.6 ? 'Searching official pages' : 'Done, 4 programs found';
+}
+measure(); onScroll();
+if (ST) ST.create({ start: 0, end: 'max', onUpdate: onScroll, onRefresh: () => { measure(); onScroll(); } });
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', () => { measure(); onScroll(); });
+addEventListener('load', () => { measure(); onScroll(); if (ST) ST.refresh(); });
+
+function goStep(i) {
+  const el = sections[i]; const r = el.getBoundingClientRect();
+  const y = r.top + scrollY + (r.height - innerHeight) / 2;
+  if (lenis) lenis.scrollTo(y, { duration: 1.6 }); else scrollTo({ top: y, behavior: state.reduced ? 'auto' : 'smooth' });
+}
+$$('[data-go]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); goStep(+b.dataset.go); }));
+
+/* tooltip, panel, toast */
+const tip = $('#tip'), panel = $('#panel'), panelBody = $('#panel-body');
+function openPanel(id) {
+  const p = P[id] || EXTRA[id]; if (!p) return;
+  const isProg = !!P[id];
+  panelBody.innerHTML = `
+    <h2 id="panel-title" tabindex="-1">${p.name}</h2>
+    ${isProg ? `<span class="chip s-${p.status}">${chip(id)}</span>` : ''}
+    ${p.body ? `<p>${p.body}</p>` : ''}
+    <dl>${p.facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${isProg ? `<div><h3>Rule, as quoted</h3><blockquote>${p.quote}</blockquote></div><p class="note">Source: the program's official page (demo data).</p>` : ''}`;
+  panel.classList.add('open');
+  state.focus = id;
+  $('#panel-title').focus({ preventScroll: true });
+}
+function closePanel() { panel.classList.remove('open'); state.focus = null; }
+$('#panel-close').addEventListener('click', closePanel);
+addEventListener('keydown', e => { if (e.key === 'Escape' && panel.classList.contains('open')) closePanel(); });
+$$('[data-open]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.open)));
+
+let toastTimer;
+function toast(title, body) {
+  $('#toast-text').innerHTML = `<b>${title}</b>${body}`;
+  $('#toast').classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 6500);
+}
+function setDone(k) { const li = $(`#timeline [data-k="${k}"]`); if (li) li.dataset.done = 'true'; }
+
+/* tween helper with no-GSAP and reduced-motion fallback */
+function tween(obj, vars) {
+  const { onComplete, ...rest } = vars;
+  if (!G || state.reduced) {
+    Object.keys(rest).forEach(k => { if (!['duration','ease','delay'].includes(k)) obj[k] = rest[k]; });
+    onComplete && onComplete(); return;
+  }
+  G.to(obj, { ...rest, onComplete });
+}
+
+/* flows */
+$('#approve-signin').addEventListener('click', e => {
+  if (state.approved) return;
+  state.approved = true; e.currentTarget.disabled = true; e.currentTarget.textContent = 'Sign-in approved';
+  $('#approve-status').textContent = 'Signed in. Password hidden from elf.';
+  $('#elf-helper').textContent = 'Signed in, password hidden';
+  $('#approve-submit').hidden = false;
+  setDone('approved');
+  tween(anim, { dial: anim.dial + Math.PI * 2.6, duration: 1.0, ease: 'power3.inOut' });
+  tween(anim, { hatch: 1, duration: 0.25, delay: 0.95, ease: 'power2.out', onComplete: () => tween(anim, { hatch: 0, duration: 0.5, delay: 0.2, ease: 'power2.inOut' }) });
+  tween(anim, { env: 1, duration: 1.4, delay: 1.0, ease: 'power2.inOut' });
+});
+$('#approve-submit').addEventListener('click', e => {
+  if (state.submitted) return;
+  state.submitted = true; e.currentTarget.disabled = true; e.currentTarget.textContent = 'Submitted';
+  $('#approve-status').textContent = 'Submitted to Bayview. Received (demo).';
+  $('#elf-helper').textContent = 'Submitted to Bayview';
+  setDone('submitted'); setDone('received');
+  tween(anim, { paper: 1, duration: 1.2, ease: 'power2.inOut', onComplete: () => tween(anim, { flag: 1, duration: 0.4, ease: 'back.out(2)' }) });
+});
+function openLate() {
+  if (state.lateOpen) return;
+  state.lateOpen = true;
+  $$('[data-open-late]').forEach(b => { b.disabled = true; b.textContent = 'Late Signup is open'; });
+  Object.assign(P.late, { status: 'open', statusText: 'Open, eligible', facts: [['Status','Open now'],['Pickup','Evening, transit friendly'],['Class','Eligible']], quote: '"Late registration is now open for evening pickup."' });
+  renderChips();
+  $('#elf-watch').textContent = 'Alert sent: Late Signup open';
+  const done = () => toast('Watch Elf', 'Bayview Late Signup just opened. Evening pickup near the T line, which fits your plan.');
+  if (!G || state.reduced) { anim.craneX = 6.1; anim.jar = 1; anim.late = 1; anim.craneX = 1.55; done(); return; }
+  const tl = G.timeline({ onComplete: done });
+  anim.craneX = W ? W.trolleyX() : 3.6;
+  tl.to(anim, { craneX: 6.1, duration: 0.8, ease: 'power2.inOut' })
+    .to(anim, { jar: 1, duration: 0.9, ease: 'power2.inOut' })
+    .to(anim, { late: 1, duration: 1.2, ease: 'power2.inOut' }, '-=0.2')
+    .to(anim, { craneX: 1.55, duration: 1.1, ease: 'power2.inOut' }, '<')
+    .to(anim, { alert: 1, duration: 0.3 });
+}
+$$('[data-open-late]').forEach(b => b.addEventListener('click', openLate));
+$('#reset').addEventListener('click', () => { scrollTo(0, 0); location.reload(); });
+
+/* ---------------- 3D world ---------------- */
+const status = $('#scene-status');
+let W = null;
+try {
+  const test = document.createElement('canvas');
+  if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl');
+  await Promise.race([
+    Promise.all(['800 64px "Bricolage Grotesque"', '600 30px "Public Sans"'].map(f => document.fonts.load(f))),
+    new Promise(r => setTimeout(r, 1800))
+  ]);
+  W = buildWorld($('#scene'));
+} catch (err) {
+  root.classList.add('no-webgl');
+  status.textContent = '3D view unavailable here. Every step below still works.';
+  console.warn(err);
+}
+
+function buildWorld(host) {
+  const V3 = THREE.Vector3;
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+  const damp = (a, b, l, dt) => lerp(a, b, 1 - Math.exp(-l * dt));
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  host.appendChild(renderer.domElement);
+  const canvas = renderer.domElement;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(C.plaster);
+  scene.fog = new THREE.Fog(C.plaster, 40, 80);
+  const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.1, 200);
+
+  /* helpers */
+  const mat = (c, r = 0.85, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  const mesh = (geo, m, x = 0, y = 0, z = 0, parent = scene) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
+  const boxM = (w, h, d, m, x, y, z, parent) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z, parent);
+  function canvasTex(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
+  function labelTex(lines, o = {}) {
+    const w = o.w || 512, h = o.h || 192, fs = o.size || 66;
+    return canvasTex(w, h, g => {
+      g.fillStyle = o.bg || C.paper; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 18); g.fill();
+      if (o.border !== false) { g.strokeStyle = o.fg || C.ink; g.lineWidth = 5; g.stroke(); }
+      g.fillStyle = o.fg || C.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+      lines.forEach((ln, i) => {
+        g.font = i === 0 ? `760 ${fs}px "Bricolage Grotesque"` : `500 ${Math.round(fs * 0.6)}px "Public Sans"`;
+        g.fillText(ln, w / 2, h / 2 + (i - (lines.length - 1) / 2) * fs * 1.1);
+      });
+    });
+  }
+  function stampTex(l1, l2, col) {
+    return canvasTex(256, 256, g => {
+      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 12;
+      g.beginPath(); g.arc(128, 128, 110, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 4; g.beginPath(); g.arc(128, 128, 90, 0, Math.PI * 2); g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '800 48px "Bricolage Grotesque"'; g.fillText(l1, 128, 112);
+      g.font = '600 30px "Public Sans"'; g.fillText(l2, 128, 158);
+    });
+  }
+  const pickables = [];
+  const pick = (obj, id) => obj.traverse(o => { if (o.isMesh) { o.userData.pick = id; pickables.push(o); } });
+
+  /* lights */
+  scene.add(new THREE.HemisphereLight(C.snow, C.wood, 1.15));
+  const sun = new THREE.DirectionalLight(C.paper, 2.3);
+  sun.position.set(-8, 15, 11); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -10, near: 1, far: 50 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  scene.add(sun);
+
+  /* floor planks */
+  const planks = [];
+  for (let z = -4.3; z < 18; z += 0.46) { let x = -24; while (x < 24) { const len = 1.6 + rnd() * 2.8; planks.push([x + len / 2, z + 0.23, len]); x += len + 0.03; } }
+  { const under = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), mat(C['wood-4'], 0.9)); under.rotation.x = -Math.PI / 2; under.position.set(0, -0.07, 20); under.receiveShadow = true; scene.add(under); }
+  const plankMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.08, 0.44), mat(C.snow, 0.78), planks.length);
+  const m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), col = new THREE.Color();
+  const woods = [C.wood, C['wood-2'], C['wood-3'], C['wood-4']];
+  planks.forEach((p, i) => { m4.compose(new V3(p[0], -0.04, p[1]), q0, new V3(p[2] - 0.03, 1, 1)); plankMesh.setMatrixAt(i, m4); plankMesh.setColorAt(i, col.set(woods[Math.floor(rnd() * 4)])); });
+  plankMesh.receiveShadow = true; scene.add(plankMesh);
+
+  /* back wall with window */
+  const plaster = mat(C.plaster, 0.95), trim = mat(C['wood-3'], 0.7);
+  const WZ = -4.4;
+  boxM(5, 8, 0.3, plaster, -11.5, 4, WZ); boxM(16, 8, 0.3, plaster, 5, 4, WZ);
+  boxM(6, 1.2, 0.3, plaster, -6, 0.6, WZ); boxM(6, 2, 0.3, plaster, -6, 7, WZ);
+  boxM(28, 1.0, 0.36, trim, 0, 0.5, WZ + 0.02).receiveShadow = true;
+  [[-9, 3.6, 0.16, 5], [-3, 3.6, 0.16, 5], [-6, 3.6, 0.1, 4.8]].forEach(([x, y, w, h]) => boxM(w, h, 0.34, trim, x, y, WZ + 0.04));
+  [[-6, 1.2, 6.2, 0.18], [-6, 6, 6.2, 0.16], [-6, 3.6, 6, 0.1]].forEach(([x, y, w, h]) => boxM(w, h, 0.4, trim, x, y, WZ + 0.06));
+  boxM(0.3, 8, 30, plaster, -24, 4, WZ + 15); boxM(0.3, 8, 30, plaster, 24, 4, WZ + 15); boxM(30, 8, 0.3, plaster, 24, 4, WZ); boxM(10, 8, 0.3, plaster, -19, 4, WZ);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(6, 4.8), new THREE.MeshStandardMaterial({ color: C.snow, transparent: true, opacity: 0.07, roughness: 0.05 }));
+  glass.position.set(-6, 3.6, WZ + 0.02); scene.add(glass);
+
+  /* outside: sky, snowy ground, pines (unshadowed so the wall never darkens them) */
+  const skyTex = canvasTex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, C['sky-2']); gr.addColorStop(1, C.snow); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(22, 12), new THREE.MeshBasicMaterial({ map: skyTex, fog: false }));
+  sky.position.set(-6, 4.5, -10); scene.add(sky);
+  const outGround = new THREE.Mesh(new THREE.PlaneGeometry(22, 6), new THREE.MeshBasicMaterial({ color: C.snow }));
+  outGround.rotation.x = -Math.PI / 2; outGround.position.set(-6, 0.02, -7.4); scene.add(outGround);
+  const pineM = new THREE.MeshBasicMaterial({ color: C.holly }), pineFar = new THREE.MeshBasicMaterial({ color: C.steel }), capM = new THREE.MeshBasicMaterial({ color: C.snow });
+  for (let i = 0; i < 9; i++) {
+    const x = -10.5 + i * 1.15 + rnd() * 0.5, z = -7.6 - rnd() * 1.8, s = 0.7 + rnd() * 0.9, far = z < -8.4;
+    for (let k = 0; k < 3; k++) {
+      const c = new THREE.Mesh(new THREE.ConeGeometry((0.9 - k * 0.22) * s, 1.3 * s, 10), far ? pineFar : pineM);
+      c.position.set(x, (0.7 + k * 0.62) * s, z); scene.add(c);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry((0.42 - k * 0.1) * s, 0.42 * s, 10), capM);
+      cap.position.set(x, (1.18 + k * 0.62) * s, z); scene.add(cap);
+    }
+  }
+
+  /* snowfall behind the glass */
+  const flake = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, C.snow); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  const SN = 1700, snowPos = new Float32Array(SN * 3), snowV = new Float32Array(SN);
+  for (let i = 0; i < SN; i++) { snowPos[i * 3] = -11 + rnd() * 10; snowPos[i * 3 + 1] = rnd() * 8; snowPos[i * 3 + 2] = -9.5 + rnd() * 4.9; snowV[i] = 0.45 + rnd() * 0.8; }
+  const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: 0.09, map: flake, transparent: true, depthWrite: false, color: C.snow, fog: false }));
+  scene.add(snow);
+
+  /* light shafts + dust */
+  const shaftTex = canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,246,226,0.0)'); gr.addColorStop(0.25, 'rgba(255,246,226,0.55)'); gr.addColorStop(1, 'rgba(255,246,226,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  [-8, -6.1, -4.2].forEach((x, i) => {
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(1.5 + i * 0.2, 8), new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }));
+    s.position.set(x + 0.6, 2.4, -1.6); s.rotation.set(-1.05, 0.15, 0.08); scene.add(s);
+  });
+  const DN = 260, dustPos = new Float32Array(DN * 3);
+  for (let i = 0; i < DN; i++) { dustPos[i * 3] = -9 + rnd() * 6.5; dustPos[i * 3 + 1] = 0.4 + rnd() * 4.6; dustPos[i * 3 + 2] = -4 + rnd() * 5; }
+  const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 0.035, map: flake, transparent: true, opacity: 0.75, depthWrite: false, color: C.paper }));
+  scene.add(dust);
+
+  /* conveyor */
+  const BELT_Y = 0.9, BX0 = -7.6, BX1 = 2.9;
+  const steel = mat(C.steel, 0.55, 0.35), brass = mat(C.brass, 0.38, 0.75), ink = mat(C.ink, 0.6);
+  boxM(BX1 - BX0, 0.5, 1.5, steel, (BX0 + BX1) / 2, 0.55, 0);
+  for (let x = BX0 + 0.4; x < BX1; x += 2.1) { boxM(0.12, 0.35, 0.12, ink, x, 0.17, 0.62); boxM(0.12, 0.35, 0.12, ink, x, 0.17, -0.62); }
+  const beltTex = canvasTex(256, 32, (g, w, h) => { g.fillStyle = C.rubber; g.fillRect(0, 0, w, h); g.fillStyle = C['ink-2']; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 6, h); });
+  beltTex.wrapS = beltTex.wrapT = THREE.RepeatWrapping; beltTex.repeat.set(12, 1);
+  const belt = new THREE.Mesh(new THREE.PlaneGeometry(BX1 - BX0, 1.3), new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.9 }));
+  belt.rotation.x = -Math.PI / 2; belt.position.set((BX0 + BX1) / 2, BELT_Y + 0.002, 0); belt.receiveShadow = true; scene.add(belt);
+  const rollers = [BX0, BX1].map(x => { const r = mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.42, 18), brass, x, 0.62, 0); r.rotation.x = Math.PI / 2; return r; });
+  const beltSign = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.34), new THREE.MeshStandardMaterial({ map: labelTex(['Sorting line'], { w: 512, h: 96, size: 54, bg: C.brass, border: false }) }));
+  beltSign.position.set(-5, 0.58, 0.76); scene.add(beltSign);
+
+  /* station 1: intake chute + Scout's pile */
+  const chute = mesh(new THREE.CylinderGeometry(1.15, 0.82, 1.5, 24, 1, true), new THREE.MeshStandardMaterial({ color: C.steel, roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide }), -7, 3.35, 0);
+  mesh(new THREE.TorusGeometry(1.15, 0.05, 8, 32), brass, -7, 4.1, 0).rotation.x = Math.PI / 2;
+  [[-8.0, -0.55], [-6.0, -0.55]].forEach(([x, z]) => boxM(0.1, 4.0, 0.1, ink, x, 2.0, z));
+  const chuteSign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.42), new THREE.MeshStandardMaterial({ map: labelTex(['Intake'], { w: 512, h: 144, size: 70 }) }));
+  chuteSign.position.set(-7, 4.55, 0.4); scene.add(chuteSign);
+  void chute;
+
+  /* station 2: xAI checker press */
+  const PX = -2.5;
+  boxM(0.24, 3.6, 0.24, steel, PX - 0.95, 1.8, -0.75); boxM(0.24, 3.6, 0.24, steel, PX + 0.95, 1.8, -0.75);
+  boxM(2.3, 0.4, 0.5, steel, PX, 3.55, -0.75); boxM(0.5, 0.3, 1.0, steel, PX, 3.55, -0.2);
+  const ram = new THREE.Group(); ram.position.set(PX, 2.95, 0); scene.add(ram);
+  boxM(0.16, 1.2, 0.16, brass, 0, 0.6, 0, ram);
+  boxM(0.92, 0.42, 0.92, mat(C.ink, 0.5, 0.2), 0, 0, 0, ram);
+  boxM(0.62, 0.05, 0.62, mat(C.red, 0.6), 0, -0.23, 0, ram);
+  const pressSign = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.36), new THREE.MeshStandardMaterial({ map: labelTex(['xAI checker'], { w: 512, h: 96, size: 56, bg: C.paper }) }));
+  pressSign.position.set(PX, 3.55, -0.49); scene.add(pressSign);
+
+  /* station 3: sorting gate + bins */
+  const gate = new THREE.Group(); gate.position.set(2.95, BELT_Y, 0); scene.add(gate);
+  const paddleGeo = new THREE.BoxGeometry(0.06, 0.5, 1.0); paddleGeo.translate(0, 0.25, 0.5);
+  mesh(paddleGeo, brass, 0, 0, 0, gate); mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.7, 12), ink, 0, 0.3, 0, gate);
+  const BIN_Z = 2.6;
+  const binDefs = [{ x: 1.0, w: 2.5, label: 'Eligible', col: C.holly }, { x: 3.1, w: 1.3, label: 'Possibly', col: C.brass }, { x: 4.6, w: 1.3, label: 'Closed', col: C['ink-2'] }, { x: 6.1, w: 1.3, label: 'Not open yet', col: C.steel }];
+  const binWood = mat(C['wood-4'], 0.8);
+  binDefs.forEach(b => {
+    const g = new THREE.Group(); g.position.set(b.x, 0, BIN_Z); scene.add(g);
+    const d = 1.3, h = 0.55, t = 0.06;
+    boxM(b.w, 0.06, d, binWood, 0, 0.03, 0, g);
+    boxM(b.w, h, t, binWood, 0, h / 2, -d / 2, g); boxM(b.w, h, t, binWood, 0, h / 2, d / 2, g);
+    boxM(t, h, d, binWood, -b.w / 2, h / 2, 0, g); boxM(t, h, d, binWood, b.w / 2, h / 2, 0, g);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(1.2, b.w - 0.1), 0.32), new THREE.MeshStandardMaterial({ map: labelTex([b.label], { w: 512, h: 136, size: 64, bg: b.col, fg: C.paper, border: false }) }));
+    sign.position.set(0, 0.3, d / 2 + 0.04); g.add(sign);
+  });
+  const slot = id => ({ bayview: new V3(0.45, 0.07, BIN_Z), hilltop: new V3(3.1, 0.07, BIN_Z), harbor: new V3(4.6, 0.07, BIN_Z), late: new V3(6.1, 0.07, BIN_Z), late2: new V3(1.55, 0.07, BIN_Z) })[id];
+
+  /* gift boxes */
+  const BW = 1.0, BH = 0.68, LH = 0.18;
+  const boxes = ORDER.map((id, i) => {
+    const p = P[id];
+    const g = new THREE.Group(); scene.add(g);
+    const bodyMat = mat(C.kraft, 0.92);
+    mesh(new RoundedBoxGeometry(BW, BH, BW, 3, 0.05), bodyMat, 0, BH / 2, 0, g);
+    const lid = new THREE.Group(); lid.position.set(0, BH, -BW / 2 - 0.03); g.add(lid);
+    mesh(new RoundedBoxGeometry(BW + 0.06, LH, BW + 0.06, 3, 0.05), bodyMat, 0, LH / 2, BW / 2 + 0.03, lid);
+    const ribMat = mat(p.ribbon === 'red' ? C.red : C.holly, 0.6);
+    const ribbon = new THREE.Group(); g.add(ribbon);
+    boxM(0.18, BH + 0.012, BW + 0.012, ribMat, 0, BH / 2, 0, ribbon);
+    const lidRib = id === 'bayview' ? lid : ribbon, lidOff = id === 'bayview' ? new V3(0, 0, BW / 2 + 0.03) : new V3(0, BH, 0);
+    boxM(0.18, LH + 0.012, BW + 0.072, ribMat, lidOff.x, lidOff.y + LH / 2, lidOff.z, lidRib);
+    [-1, 1].forEach(s => { const t = mesh(new THREE.TorusGeometry(0.13, 0.04, 8, 20), ribMat, lidOff.x, lidOff.y + LH + 0.1, lidOff.z + s * 0.12, lidRib); t.rotation.y = Math.PI / 2; t.rotation.x = s * 0.5; });
+    const stamp = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ map: stampTex(p.stamp[0], p.stamp[1], id === 'late' ? C.red : C.holly), transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    stamp.rotation.set(-Math.PI / 2, 0, 0.22); stamp.position.set(-0.27, LH + 0.004, BW / 2 + 0.03 + 0.22); lid.add(stamp);
+    let knot = null;
+    if (id === 'hilltop') { knot = mesh(new THREE.TorusKnotGeometry(0.1, 0.035, 64, 8, 2, 3), mat(C.red, 0.5), 0.27, BH + LH + 0.12, -0.24, g); knot.scale.setScalar(0.001); }
+    let label = null;
+    if (id === 'bayview') {
+      label = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.5), new THREE.MeshBasicMaterial({ map: canvasTex(256, 356, (gx, w, h) => {
+        gx.fillStyle = C.snow; gx.fillRect(0, 0, w, h); gx.strokeStyle = C.ink; gx.lineWidth = 6; gx.strokeRect(6, 6, w - 12, h - 12);
+        gx.fillStyle = C.red; gx.fillRect(6, 6, w - 12, 50); gx.fillStyle = C.snow; gx.font = '700 30px "Bricolage Grotesque"'; gx.textAlign = 'center'; gx.fillText('Pickup', w / 2, 42);
+        gx.fillStyle = C.ink; gx.font = '700 40px "Bricolage Grotesque"'; gx.fillText('Dec 19', w / 2, 120); gx.font = '600 34px "Public Sans"'; gx.fillText('5–7 PM', w / 2, 170);
+        gx.font = '500 26px "Public Sans"'; gx.fillText('Bring photo ID', w / 2, 235); gx.fillText('Bayview Rec', w / 2, 275); gx.fillText('near the T line', w / 2, 308);
+      }), transparent: true, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2 }));
+      label.rotation.set(-Math.PI / 2, 0, -0.08); label.position.set(0.3, LH + 0.004, BW / 2 + 0.03 + 0.05); lid.add(label);
+    }
+    const tagPivot = new THREE.Group(); tagPivot.position.set(BW / 2 + 0.05, BH * 0.9, BW / 2 + 0.05); g.add(tagPivot);
+    mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.2, 4), ink, 0, -0.1, 0, tagPivot);
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.26), new THREE.MeshStandardMaterial({ map: labelTex([p.short], { w: 512, h: 214, size: 74 }), side: THREE.DoubleSide, roughness: 0.9 }));
+    tag.position.set(0.2, -0.33, 0.02); tag.rotation.z = -0.12; tagPivot.add(tag);
+    tagPivot.userData.q0 = tagPivot.quaternion.clone();
+    pick(g, id);
+    return { id, i, g, lid, ribbon, stamp, knot, label, bodyMat, tagPivot, lift: 0 };
+  });
+  const bayBox = boxes[0], harborBox = boxes[2], lateBox = boxes[3], hillBox = boxes[1];
+
+  /* disclosure slips + parent's locked drawer */
+  const slips = [['ZIP 94103'], ['Household of 3'], ['Ages 4–6, 9–11']].map(l => {
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.3), new THREE.MeshBasicMaterial({ map: labelTex(l, { w: 512, h: 170, size: 64, bg: C.snow }), transparent: true, opacity: 0, side: THREE.DoubleSide }));
+    scene.add(s); return s;
+  });
+  const desk = new THREE.Group(); desk.position.set(-1.3, 0, 3.9); scene.add(desk);
+  const deskWood = mat(C['wood-3'], 0.7);
+  boxM(1.9, 0.08, 1.0, deskWood, 0, 0.86, 0, desk);
+  [[-0.88, -0.44], [0.88, -0.44], [-0.88, 0.44], [0.88, 0.44]].forEach(([x, z]) => boxM(0.07, 0.84, 0.07, deskWood, x, 0.42, z, desk));
+  boxM(1.2, 0.28, 0.9, mat(C['wood-2'], 0.75), 0, 0.66, 0.02, desk);
+  const drawerLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.24), new THREE.MeshStandardMaterial({ map: labelTex(['Withheld', 'names, birthdates, documents, IDs, story'], { w: 768, h: 168, size: 58 }) }));
+  drawerLabel.position.set(0, 0.66, 0.475); desk.add(drawerLabel);
+  const lock = new THREE.Group(); lock.position.set(0.72, 0.62, 0.5); desk.add(lock);
+  boxM(0.16, 0.14, 0.06, brass, 0, 0, 0, lock);
+  mesh(new THREE.TorusGeometry(0.055, 0.016, 8, 16, Math.PI), brass, 0, 0.07, 0, lock);
+  pick(desk, 'drawer');
+
+  /* elves */
+  function makeElf(coat, hat) {
+    const g = new THREE.Group();
+    const felt = mat(coat, 0.95);
+    [-0.1, 0.1].forEach(x => mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.36, 10), ink, x, 0.18, 0, g));
+    mesh(new THREE.CylinderGeometry(0.2, 0.32, 0.56, 16), felt, 0, 0.64, 0, g);
+    mesh(new THREE.CylinderGeometry(0.262, 0.272, 0.06, 16), mat(C.ink, 0.5), 0, 0.56, 0, g);
+    mesh(new THREE.BoxGeometry(0.09, 0.07, 0.02), brass, 0, 0.56, 0.27, g);
+    const head = new THREE.Group(); head.position.set(0, 1.08, 0); g.add(head);
+    const skin = mat(C.skin, 0.8);
+    mesh(new THREE.SphereGeometry(0.19, 20, 16), skin, 0, 0, 0, head);
+    [-1, 1].forEach(s => { const e = mesh(new THREE.ConeGeometry(0.05, 0.16, 8), skin, s * 0.2, 0.02, 0, head); e.rotation.z = -s * 1.2; });
+    const hatG = new THREE.Group(); hatG.position.set(0, 0.15, 0); hatG.rotation.z = 0.28; head.add(hatG);
+    mesh(new THREE.ConeGeometry(0.2, 0.52, 16), mat(hat, 0.95), 0, 0.24, 0, hatG);
+    mesh(new THREE.SphereGeometry(0.06, 12, 10), mat(C.snow, 0.9), 0, 0.52, 0, hatG);
+    const arms = [-1, 1].map(s => { const a = new THREE.Group(); a.position.set(s * 0.25, 0.84, 0); g.add(a); mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.42, 10), felt, 0, -0.2, 0, a); mesh(new THREE.SphereGeometry(0.06, 10, 8), skin, 0, -0.42, 0, a); return a; });
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    return { g, head, arms };
+  }
+  const scout = makeElf(C.red, C.holly); scout.g.position.set(-8.4, 0, 0.55); scout.g.rotation.y = 0.5; scene.add(scout.g); pick(scout.g, 'elf-scout');
+  const helper = makeElf(C.holly, C.red); helper.g.position.set(10.75, 0.46, 2.55); helper.g.rotation.y = -Math.PI / 2; scene.add(helper.g); pick(helper.g, 'elf-helper');
+  const watch = makeElf(C.steel, C.brass); scene.add(watch.g); pick(watch.g, 'elf-watch');
+  /* scout step + helper stool */
+  boxM(0.8, 0.12, 0.6, deskWood, -8.4, 0.06, 0.55);
+  mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.44, 16), deskWood, 10.75, 0.22, 2.55);
+
+  /* watch crane */
+  const RAIL_Y = 4.4;
+  boxM(7.6, 0.18, 0.22, steel, 3.2, RAIL_Y, BIN_Z); boxM(0.18, RAIL_Y, 0.18, steel, -0.6, RAIL_Y / 2, BIN_Z - 0.9); boxM(0.18, RAIL_Y, 0.18, steel, 7.0, RAIL_Y / 2, BIN_Z - 0.9);
+  boxM(0.18, 0.18, 1.0, steel, -0.6, RAIL_Y, BIN_Z - 0.45); boxM(0.18, 0.18, 1.0, steel, 7.0, RAIL_Y, BIN_Z - 0.45);
+  const trolley = new THREE.Group(); trolley.position.set(3.6, RAIL_Y, BIN_Z); scene.add(trolley);
+  boxM(0.7, 0.26, 0.7, mat(C.red, 0.6), 0, 0.22, 0, trolley);
+  watch.g.position.set(0, 0.35, 0); watch.g.scale.setScalar(0.8); trolley.add(watch.g);
+  mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.0, 4), ink, 0, -0.55, 0, trolley);
+  const lampShade = mesh(new THREE.ConeGeometry(0.26, 0.24, 18, 1, true), new THREE.MeshStandardMaterial({ color: C.holly, roughness: 0.6, side: THREE.DoubleSide }), 0, -1.12, 0, trolley);
+  void lampShade;
+  const bulb = mesh(new THREE.SphereGeometry(0.08, 12, 10), new THREE.MeshStandardMaterial({ color: C.paper, emissive: C.brass, emissiveIntensity: 1.2 }), 0, -1.2, 0, trolley);
+  bulb.castShadow = false;
+  const lamp = new THREE.PointLight(C.brass, 6, 5, 1.6); lamp.position.set(0, -1.3, 0); trolley.add(lamp);
+
+  /* bell jar */
+  const jarMat = new THREE.MeshStandardMaterial({ color: C.snow, transparent: true, opacity: 0.32, roughness: 0.15, depthWrite: false });
+  const jar = new THREE.Group(); scene.add(jar);
+  const jc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.05, 32, 1, true), jarMat); jc.position.y = 0.525; jar.add(jc);
+  const jt = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), jarMat); jt.position.y = 1.05; jar.add(jt);
+  mesh(new THREE.SphereGeometry(0.08, 12, 10), brass, 0, 1.72, 0, jar);
+
+  /* vault, pneumatic tube, Helper's desk, portal mailbox */
+  const vault = new THREE.Group(); vault.position.set(8.0, 0, -0.7); scene.add(vault);
+  mesh(new RoundedBoxGeometry(1.7, 2.0, 1.5, 4, 0.12), mat(C.steel, 0.42, 0.55), 0, 1.0, 0, vault);
+  boxM(1.3, 1.6, 0.04, mat(C.steel, 0.5, 0.5), 0, 1.02, 0.76, vault);
+  const dial = new THREE.Group(); dial.position.set(0, 1.12, 0.8); vault.add(dial);
+  mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 32), brass, 0, 0, 0, dial).rotation.x = Math.PI / 2;
+  for (let k = 0; k < 4; k++) { const sp = boxM(0.05, 0.62, 0.04, brass, 0, 0, 0.06, dial); sp.rotation.z = k * Math.PI / 4; }
+  boxM(0.04, 0.08, 0.04, mat(C.red, 0.5), 0, 0.3, 0.06, dial);
+  const vlamp = mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshStandardMaterial({ color: C.red, emissive: C.red, emissiveIntensity: 0.8 }), 0.48, 1.68, 0.78, vault);
+  const vaultSign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshStandardMaterial({ map: labelTex(['1Password vault'], { w: 640, h: 160, size: 64, bg: C.paper }) }));
+  vaultSign.position.set(0, 2.25, 0.5); vault.add(vaultSign);
+  const hatch = mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16), brass, 0, 2.05, 0, vault);
+  pick(vault, 'vault');
+  const tubePath = new THREE.CatmullRomCurve3([new V3(8.0, 2.05, -0.7), new V3(8.0, 3.4, -0.6), new V3(8.6, 3.9, 0.6), new V3(9.3, 3.3, 2.0), new V3(9.35, 1.35, 2.45)]);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(tubePath, 80, 0.12, 12, false), new THREE.MeshStandardMaterial({ color: C.snow, transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false }));
+  scene.add(tube);
+  [0.15, 0.45, 0.75].forEach(t => { const r = mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 20), brass, ...tubePath.getPointAt(t).toArray()); r.lookAt(tubePath.getPointAt(t + 0.01)); });
+  const hdesk = new THREE.Group(); hdesk.position.set(9.5, 0, 2.55); scene.add(hdesk);
+  boxM(1.6, 0.08, 1.0, deskWood, 0, 0.95, 0, hdesk);
+  [[-0.74, -0.44], [0.74, -0.44], [-0.74, 0.44], [0.74, 0.44]].forEach(([x, z]) => boxM(0.07, 0.93, 0.07, deskWood, x, 0.46, z, hdesk));
+  const tw = new THREE.Group(); tw.position.set(0.25, 0.99, 0); tw.rotation.y = -Math.PI / 2; hdesk.add(tw);
+  mesh(new RoundedBoxGeometry(0.72, 0.22, 0.52, 3, 0.04), mat(C.steel, 0.45, 0.4), 0, 0.11, 0, tw);
+  const platen = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 14), ink, 0, 0.27, -0.16, tw); platen.rotation.z = Math.PI / 2;
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 7; k++) mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.03, 8), mat(C.paper, 0.6), -0.27 + k * 0.09, 0.23, 0.06 + r * 0.06, tw);
+  const sheetTex = canvasTex(256, 300, (g, w, h) => { g.fillStyle = C.snow; g.fillRect(0, 0, w, h); g.fillStyle = C.ink; g.font = '600 24px "Public Sans"'; ['Bayview portal', 'ZIP 94103', 'Household 3', 'Ages 4–6, 9–11', 'Docs: at pickup'].forEach((t, i) => g.fillText(t, 20, 46 + i * 46)); });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.5), new THREE.MeshStandardMaterial({ map: sheetTex, side: THREE.DoubleSide }));
+  sheet.position.set(0, 0.5, -0.2); sheet.rotation.x = -0.2; tw.add(sheet);
+  const sheetStart = new V3(), sheetEnd = new V3(11.55, 1.45, 0.95);
+  const env = new THREE.Group(); scene.add(env);
+  boxM(0.46, 0.025, 0.3, mat(C.snow, 0.8), 0, 0, 0, env);
+  mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 16), mat(C.red, 0.5), 0, 0.02, 0, env);
+  const envSign = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.3), new THREE.MeshBasicMaterial({ map: labelTex(['Sealed login', 'password hidden from elf'], { w: 640, h: 170, size: 52, bg: C.snow }), transparent: true, opacity: 0 }));
+  scene.add(envSign);
+  const mbox = new THREE.Group(); mbox.position.set(11.6, 0, 0.9); scene.add(mbox);
+  boxM(0.1, 1.2, 0.1, ink, 0, 0.6, 0, mbox);
+  boxM(0.42, 0.34, 0.66, mat(C.red, 0.6), 0, 1.37, 0, mbox);
+  const mtop = mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.66, 16, 1, false, 0, Math.PI), mat(C.red, 0.6), 0, 1.54, 0, mbox); mtop.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+  const flag = new THREE.Group(); flag.position.set(0.23, 1.4, 0.1); mbox.add(flag);
+  boxM(0.02, 0.36, 0.05, brass, 0, 0.18, 0, flag); boxM(0.02, 0.1, 0.16, brass, 0, 0.31, 0.08, flag);
+  const mSign = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.26), new THREE.MeshStandardMaterial({ map: labelTex(['Bayview portal'], { w: 512, h: 132, size: 60 }) }));
+  mSign.position.set(0, 0.95, 0.07); mbox.add(mSign);
+
+  /* camera path */
+  const K = [
+    [[2.0, 11.5, 31], [1.2, 0.8, 0.5]],
+    [[-5.2, 4.9, 12.8], [-7.2, 1.9, 0.3]],
+    [[0.6, 5.4, 13.0], [0.2, 1.2, 0.9]],
+    [[0.9, 4.7, 10.6], [-0.2, 1.0, 2.9]],
+    [[12.8, 5.2, 11.8], [9.5, 1.5, 1.0]],
+    [[4.0, 7.6, 13.6], [3.3, 2.3, 2.2]],
+    [[1.9, 3.7, 6.9], [0.7, 0.9, 2.6]]
+  ].map(([p, t]) => [new V3(...p), new V3(...t)]);
+  const INTRO = [new V3(-6, 3.5, -1.2), new V3(-6, 3.3, -7)];
+  const desiredPos = new V3(), desiredTgt = new V3(), curPos = new V3(), curTgt = new V3(), tv = new V3();
+  function camPose(p, outP, outT) {
+    const i = clamp(Math.floor(p), 0, K.length - 2), k = ease(clamp(p - i));
+    outP.lerpVectors(K[i][0], K[i + 1][0], k); outT.lerpVectors(K[i][1], K[i + 1][1], k);
+  }
+  camPose(0, curPos, curTgt);
+  if (anim.intro < 1) { curPos.copy(INTRO[0]); curTgt.copy(INTRO[1]); }
+  let viewOff = 0.16;
+  function applyView(dt) {
+    const w = innerWidth, h = innerHeight;
+    const want = w > 900 ? (state.focus ? -0.13 : 0.16) : 0;
+    viewOff = state.reduced ? want : damp(viewOff, want, 4, dt);
+    if (w > 900 || Math.abs(viewOff) > 0.001) camera.setViewOffset(w, h, -w * viewOff, 0, w, h); else camera.clearViewOffset();
+  }
+
+  /* box journey: pile -> chute -> belt -> press -> gate -> bin */
+  const pilePos = i => new V3(-9.5 + (i % 2) * 1.08, 0.12 + Math.floor(i / 2) * 0.88, 1.7 - (i % 2) * 0.2);
+  function journey(b, s, out) {
+    const top = new V3(-7, 4.6, 0);
+    if (s <= 0.08) { const k = ease(s / 0.08); out.lerpVectors(pilePos(b.i), top, k); out.y += Math.sin(k * Math.PI) * 1.0; }
+    else if (s <= 0.16) { const k = (s - 0.08) / 0.08; out.set(-7, lerp(4.6, BELT_Y, k * k), 0); }
+    else if (s <= 0.45) out.set(lerp(-7, PX, (s - 0.16) / 0.29), BELT_Y, 0);
+    else if (s <= 0.55) out.set(PX, BELT_Y, 0);
+    else if (s <= 0.8) out.set(lerp(PX, 2.4, (s - 0.55) / 0.25), BELT_Y, 0);
+    else { const k = ease((s - 0.8) / 0.2); out.lerpVectors(new V3(2.4, BELT_Y, 0), slot(b.id), k); out.y += Math.sin(k * Math.PI) * 1.3; }
+    return out;
+  }
+  const bump = (s, c, w) => Math.max(0, 1 - Math.abs(s - c) / w);
+
+  /* pointer + raycast */
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let pointerIn = false, dirty = false, down = null, mx = 0, my = 0;
+  addEventListener('pointermove', e => { pointerIn = e.target === canvas; mx = e.clientX; my = e.clientY; ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); dirty = true; });
+  canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6 && state.hover) openPanel(state.hover); down = null; });
+  function doRaycast() {
+    let id = null;
+    if (pointerIn) { ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(pickables, false)[0]; if (hit) id = hit.object.userData.pick; }
+    state.hover = id;
+    canvas.style.cursor = id ? 'pointer' : '';
+    if (id) { const p = P[id] || EXTRA[id]; tip.innerHTML = `${p.name}<small>${P[id] ? P[id].statusText + ', click for details' : 'Click for details'}</small>`; tip.style.left = mx + 'px'; tip.style.top = my + 'px'; tip.classList.add('on'); }
+    else tip.classList.remove('on');
+  }
+
+  /* render loop */
+  const clock = new THREE.Clock();
+  let idle = 0, t = 0, first = true;
+  const tq = new THREE.Quaternion(), tmpQ = new THREE.Quaternion(), bw = new V3();
+  const kraft = new THREE.Color(C.kraft), grey = new THREE.Color(C.grey);
+  const trolleyIdle = () => state.reduced ? 3.6 : 3.4 + 2.7 * Math.sin(t * 0.32);
+  function frame() {
+    const dt = Math.min(clock.getDelta(), 0.05); t += dt;
+    const R = state.reduced;
+    const Pg = R ? Math.round(state.prog) : state.prog;
+    if (!R) idle += dt * 0.22 * anim.belt;
+    beltTex.offset.x = -(Pg * 1.4 + idle);
+    rollers.forEach(r => { r.rotation.y = (Pg * 1.4 + idle) * 4; });
+
+    let ramDown = 0, lifting = 0, gateTarget = 0;
+    boxes.forEach(b => {
+      const s = clamp((Pg - (0.35 + b.i * 0.32)) / 1.5);
+      journey(b, s, bw);
+      if (b.id === 'late' && anim.late > 0) { const k = anim.late; bw.lerpVectors(slot('late'), slot('late2'), k); bw.y += Math.sin(k * Math.PI) * 1.6; }
+      b.lift = R ? (state.hover === b.id ? 0.18 : 0) : damp(b.lift, state.hover === b.id ? 0.18 : 0, 12, dt);
+      b.g.position.copy(bw); b.g.position.y += b.lift;
+      b.g.rotation.z = (s > 0.8 && s < 1) ? -Math.sin((s - 0.8) / 0.2 * Math.PI) * 0.3 : 0;
+      b.g.visible = true;
+      ramDown = Math.max(ramDown, bump(s, 0.5, 0.035));
+      if (s > 0.001 && s < 0.09) lifting = 1;
+      if (s > 0.7 && s < 0.92) gateTarget = Math.atan2(slot(b.id).x - 2.95, slot(b.id).z);
+      const sv = clamp((s - 0.5) / 0.02); b.stamp.material.opacity = sv; b.stamp.scale.setScalar(1.25 - 0.25 * sv);
+      if (b.knot) b.knot.scale.setScalar(Math.max(0.001, sv));
+      if (b.id === 'harbor') {
+        const gk = clamp((s - 0.85) / 0.1); b.bodyMat.color.lerpColors(kraft, grey, gk);
+        const rk = ease(clamp((s - 0.9) / 0.1));
+        b.ribbon.position.set(rk * 0.6, rk * 0.02, rk * 1.0); b.ribbon.rotation.z = rk * Math.PI / 2;
+      }
+      if (b.id === 'late') {
+        const jd = clamp((s - 0.88) / 0.12);
+        jar.visible = s > 0.86 && anim.jar < 1;
+        jar.position.set(6.1, 0.07 + (1 - ease(jd)) * 2.6 + anim.jar * 2.2, BIN_Z);
+        jarMat.opacity = 0.32 * (1 - anim.jar);
+      }
+      // tag faces camera on hover
+      const want = state.hover === b.id;
+      tmpQ.copy(b.tagPivot.quaternion); b.tagPivot.lookAt(camera.position); tq.copy(b.tagPivot.quaternion);
+      b.tagPivot.quaternion.copy(tmpQ).slerp(want ? tq : b.tagPivot.userData.q0, R ? 1 : 1 - Math.exp(-dt * 10));
+    });
+    ram.position.y = lerp(2.95, BELT_Y + BH + LH + 0.23, ramDown);
+    gate.rotation.y = R ? gateTarget : damp(gate.rotation.y, gateTarget, 6, dt);
+
+    /* disclosure */
+    const dA = smooth(2.45, 3.0, Pg) * (1 - smooth(3.55, 4.0, Pg));
+    bayBox.lid.rotation.x = -dA * 1.85;
+    bayBox.g.updateMatrixWorld();
+    slips.forEach((s, i) => {
+      s.material.opacity = clamp(dA * 1.4 - i * 0.1);
+      s.position.set(bayBox.g.position.x + (i - 1) * 0.32, bayBox.g.position.y + BH + 0.25 + dA * (0.35 + i * 0.36), bayBox.g.position.z + 0.1);
+      s.quaternion.copy(camera.quaternion); s.visible = dA > 0.01;
+    });
+    lock.rotation.z = dA > 0.05 && !R ? Math.sin(t * 14) * 0.14 * dA : 0;
+    if (bayBox.label) { const lk = smooth(5.35, 5.85, Pg); bayBox.label.material.opacity = lk; bayBox.label.scale.setScalar(1.06 - 0.06 * lk); }
+
+    /* vault + envelope */
+    dial.rotation.z = -anim.dial;
+    hatch.position.y = 2.05 + anim.hatch * 0.16;
+    vlamp.material.color.set(state.approved ? C.holly : C.red); vlamp.material.emissive.set(state.approved ? C.holly : C.red);
+    env.visible = anim.env > 0.001;
+    if (env.visible) {
+      if (anim.env < 0.85) { env.position.copy(tubePath.getPointAt(clamp(anim.env / 0.85))); env.rotation.set(0, 0, Math.PI / 2 * (1 - anim.env)); }
+      else { const k = (anim.env - 0.85) / 0.15; env.position.lerpVectors(tubePath.getPointAt(1), new V3(9.0, 1.01, 2.85), k); env.rotation.set(0, 0.3 * k, 0); }
+    }
+    envSign.material.opacity = smooth(0.9, 1.0, anim.env); envSign.visible = anim.env > 0.9;
+    envSign.position.set(9.0, 1.55, 2.95); envSign.quaternion.copy(camera.quaternion);
+    if (!sheetStart.lengthSq()) sheet.getWorldPosition(sheetStart);
+    if (anim.paper > 0) {
+      if (sheet.parent !== scene) { scene.attach(sheet); }
+      sheet.position.lerpVectors(sheetStart, sheetEnd, ease(anim.paper)); sheet.position.y += Math.sin(anim.paper * Math.PI) * 0.9;
+      sheet.rotation.set(-Math.PI / 2 * anim.paper, anim.paper * 1.2, 0); sheet.scale.setScalar(1 - anim.paper * 0.5);
+      sheet.visible = anim.paper < 0.98;
+    }
+    flag.rotation.x = -anim.flag * Math.PI / 2;
+
+    /* elves */
+    scout.arms.forEach((a, k) => { a.rotation.x = R ? -0.2 : damp(a.rotation.x, lifting ? -2.5 : -0.15 + Math.sin(t * 2 + k) * 0.06, 8, dt); });
+    scout.g.position.y = R ? 0.12 : 0.12 + Math.abs(Math.sin(t * 2.2)) * 0.03;
+    const typing = state.approved ? 16 : 6;
+    helper.arms.forEach((a, k) => { a.rotation.x = R ? -1.1 : -1.1 + Math.sin(t * typing + k * Math.PI) * 0.12; });
+    helper.head.rotation.x = R ? 0.15 : 0.15 + Math.sin(t * typing * 0.5) * 0.04;
+    const tx = anim.craneX != null ? anim.craneX : trolleyIdle();
+    trolley.position.x = tx;
+    watch.head.rotation.y = R ? 0 : Math.sin(t * 0.9) * 0.6;
+    lamp.intensity = 6 + (anim.alert && !R ? Math.max(0, Math.sin(t * 6)) * 6 * anim.alert : 0);
+
+    /* snow + dust */
+    if (!R) {
+      const sp = snowGeo.attributes.position.array, wind = Math.sin(t * 0.3) * 0.25 + 0.15;
+      for (let i = 0; i < SN; i++) { sp[i * 3 + 1] -= snowV[i] * dt * 0.85; sp[i * 3] += (Math.sin(t * 0.7 + i) * 0.12 + wind) * dt; if (sp[i * 3 + 1] < 0) { sp[i * 3 + 1] = 8; sp[i * 3] = -11 + rnd() * 10; } }
+      snowGeo.attributes.position.needsUpdate = true;
+      const dp = dustGeo.attributes.position.array;
+      for (let i = 0; i < DN; i++) { dp[i * 3 + 1] += Math.sin(t * 0.4 + i) * dt * 0.05; dp[i * 3] += Math.cos(t * 0.3 + i * 1.7) * dt * 0.04; }
+      dustGeo.attributes.position.needsUpdate = true;
+    }
+
+    /* camera */
+    if (state.focus && P[state.focus]) {
+      const b = boxes.find(x => x.id === state.focus); const wp = b.g.position;
+      desiredTgt.set(wp.x, wp.y + 0.5, wp.z); desiredPos.set(wp.x + 1.2, wp.y + 2.4, wp.z + 4.6);
+    } else if (state.focus && EXTRA[state.focus]) {
+      const o = { 'elf-scout': scout.g, 'elf-helper': helper.g, 'elf-watch': watch.g, vault, drawer: desk }[state.focus];
+      o.getWorldPosition(tv); desiredTgt.set(tv.x, tv.y + 0.8, tv.z); desiredPos.set(tv.x + 1.4, tv.y + 2.6, tv.z + 5.4);
+    } else camPose(Pg, desiredPos, desiredTgt);
+    if (anim.intro < 1) {
+      const k = ease(anim.intro);
+      curPos.lerpVectors(INTRO[0], desiredPos, k); curTgt.lerpVectors(INTRO[1], desiredTgt, k);
+    } else if (R) { curPos.copy(desiredPos); curTgt.copy(desiredTgt); }
+    else { curPos.x = damp(curPos.x, desiredPos.x, 3.2, dt); curPos.y = damp(curPos.y, desiredPos.y, 3.2, dt); curPos.z = damp(curPos.z, desiredPos.z, 3.2, dt); curTgt.x = damp(curTgt.x, desiredTgt.x, 3.6, dt); curTgt.y = damp(curTgt.y, desiredTgt.y, 3.6, dt); curTgt.z = damp(curTgt.z, desiredTgt.z, 3.6, dt); }
+    camera.position.copy(curPos); camera.lookAt(curTgt);
+    applyView(dt);
+
+    if (dirty) { doRaycast(); dirty = false; }
+    renderer.render(scene, camera);
+    if (first) { first = false; status.hidden = true; startIntro(); }
+  }
+
+  function startIntro() {
+    if (!G || state.reduced) { anim.intro = 1; anim.belt = state.reduced ? 0 : 1; return; }
+    G.to(anim, { intro: 1, duration: 3.2, ease: 'power2.inOut' });
+    G.to(anim, { belt: 1, duration: 2.0, delay: 1.0, ease: 'power1.inOut' });
+    G.fromTo('.hero .line > span', { yPercent: 105, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.0, stagger: 0.09, delay: 1.5, ease: 'expo.out' });
+    G.fromTo('.hero .lede, .hero .actions, .hero .note', { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, stagger: 0.07, delay: 1.9, ease: 'expo.out' });
+  }
+
+  function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+  addEventListener('resize', resize);
+  renderer.setAnimationLoop(frame);
+  document.addEventListener('visibilitychange', () => { renderer.setAnimationLoop(document.hidden ? null : frame); clock.getDelta(); });
+  return { trolleyX: () => trolley.position.x };
+}
+
+mq.addEventListener('change', e => setReduced(e.matches));
+if (ST) ST.refresh();
+</script>
+</body>
+</html>

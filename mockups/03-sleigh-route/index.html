@@ -1,0 +1,1264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Kid Skipped: The Sleigh Route (mockup 3)</title>
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bodoni+Moda:opsz,wght@6..96,500..700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.css">
+<style>
+/* hallmark: custom direction "The Sleigh Route", blue-hour living map | signature: lanterns that light by status | critique: the map carries the page, plates stay solid for contrast, one sleigh moment */
+:root {
+  --snow: #eef2f4;
+  --shadow: #9fb4c7;
+  --ink: #13202e;
+  --ink-soft: #3a4a5c;
+  --lantern: #e8772e;
+  --ribbon: #c4302b;
+  --pine: #24493a;
+  --ice: #cfe3ec;
+  --brass: #b08a4a;
+  --stone: #5d6b78;
+  --cheek: #e7cdb5;
+  --trail: #5f7890;
+  --fog: #b3c3d2;
+  --sky-top: #1b2a3d;
+  --sky-horizon: #c9d6e0;
+  --font-display: "Bodoni Moda", "Didot", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --radius: 14px;
+  --radius-sm: 8px;
+  --plate-shadow: 0 18px 40px -20px color-mix(in srgb, var(--ink) 70%, transparent);
+}
+html, body { overflow-x: clip; margin: 0; }
+html { background: var(--sky-top); }
+body {
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--lantern); color: var(--ink); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--lantern); outline-offset: 3px; }
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.labels { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.labels * { pointer-events: none; }
+.no-gl #scene, .no-gl .labels { display: none; }
+.no-gl body { background: linear-gradient(var(--sky-top), var(--shadow) 60%, var(--snow)); background-attachment: fixed; }
+
+/* header */
+.top {
+  position: fixed; z-index: 6; top: 16px; left: 24px; right: 24px;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  pointer-events: none;
+}
+.top > * { pointer-events: auto; }
+.mark {
+  font-family: var(--font-display); font-weight: 600; font-size: 1.35rem; letter-spacing: -0.01em;
+  color: var(--snow); background: var(--ink); text-decoration: none;
+  padding: 8px 16px; border-radius: var(--radius-sm);
+}
+.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.badge {
+  background: var(--ice); color: var(--ink); font-size: 0.875rem; font-weight: 700;
+  padding: 8px 12px; border-radius: var(--radius-sm);
+}
+.switch, .tog {
+  display: inline-flex; align-items: center; gap: 10px; cursor: pointer;
+  background: var(--snow); color: var(--ink); border: 0; border-radius: var(--radius-sm);
+  padding: 6px 12px; font-size: 0.9375rem; font-weight: 700; text-align: left;
+  box-shadow: var(--plate-shadow);
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+}
+.switch small { display: block; font-weight: 400; font-size: 0.8125rem; color: var(--ink-soft); line-height: 1.2; }
+.switch-text { line-height: 1.25; }
+.track { width: 34px; height: 20px; border-radius: 999px; background: var(--shadow); position: relative; flex: none; transition: background-color 200ms ease; }
+.thumb { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--snow); transition: transform 200ms var(--ease-out); }
+.switch[aria-checked="true"] .track { background: var(--lantern); }
+.switch[aria-checked="true"] .thumb { transform: translateX(14px); }
+.tog { padding: 10px 12px; }
+.tog[aria-pressed="true"] { background: var(--ink); color: var(--snow); }
+.switch:active, .tog:active { transform: scale(0.97); }
+
+/* route rail */
+.rail { position: fixed; z-index: 5; right: 24px; top: 50%; transform: translateY(-50%); }
+.rail ol { list-style: none; margin: 0; padding: 10px 8px; background: var(--snow); border-radius: var(--radius); box-shadow: var(--plate-shadow); }
+.rail button {
+  display: block; width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
+  padding: 6px 10px; font-size: 0.875rem; color: var(--ink-soft); border-radius: 6px;
+  text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; text-decoration-thickness: 2px;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+.rail button[aria-current] { color: var(--ink); font-weight: 700; text-decoration-color: var(--lantern); }
+
+/* sections */
+main { position: relative; z-index: 2; pointer-events: none; }
+.stop { height: 100svh; min-height: 620px; display: flex; align-items: center; padding: 0 clamp(20px, 5vw, 72px); box-sizing: border-box; }
+.wrap { width: 100%; max-width: 1240px; margin-inline: auto; display: flex; }
+.wrap.right { justify-content: flex-end; padding-right: 150px; box-sizing: border-box; }
+.plate {
+  pointer-events: auto; background: var(--snow); color: var(--ink);
+  border-radius: var(--radius); padding: 28px 32px; max-width: 27rem; min-width: 0;
+  box-shadow: var(--plate-shadow);
+}
+.plate.ink { background: var(--ink); color: var(--snow); }
+.hero { align-items: flex-end; padding-bottom: clamp(32px, 8vh, 80px); }
+.hero-plate { max-width: 36rem; } .hero-plate h1 { font-size: clamp(2.4rem, 4.1vw, 3.6rem); }
+.js .hero-plate { opacity: 0; transform: translateY(18px); }
+.js .hero-plate.is-in { opacity: 1; transform: none; transition: opacity 700ms var(--ease-out), transform 900ms var(--ease-out); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 5.2vw, 4.6rem); line-height: 1.02; letter-spacing: -0.02em; margin-bottom: 16px; }
+h2 { font-size: clamp(1.75rem, 2.8vw, 2.5rem); line-height: 1.08; letter-spacing: -0.015em; margin-bottom: 12px; }
+h3 { font-size: 1.6rem; line-height: 1.1; }
+p { margin: 0 0 16px; }
+.lede { font-size: 1.1875rem; color: var(--ice); max-width: 34ch; }
+.plate p:last-child { margin-bottom: 0; }
+.small { font-size: 0.9375rem; color: var(--ink-soft); }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  font-weight: 700; font-size: 1rem; padding: 12px 20px; border-radius: 999px;
+  border: 2px solid transparent;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.btn-primary { background: var(--lantern); color: var(--ink); }
+.btn-ghost { background: transparent; border-color: currentColor; }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { cursor: default; background: var(--ice); color: var(--ink-soft); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled), .switch:hover, .tog:hover { transform: translateY(-1px); }
+  .prog:hover { background: var(--ice); }
+  .rail button:hover { color: var(--ink); }
+}
+
+.chip { font-size: 0.8125rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+[data-kind="open"] > .chip, .chip[data-kind="open"], .lbl[data-kind="open"] .lbl-text { background: var(--pine); color: var(--snow); }
+.chip[data-kind="closed"], .lbl[data-kind="closed"] .lbl-text { background: var(--shadow); color: var(--ink); }
+.chip[data-kind="conflict"], .lbl[data-kind="conflict"] .lbl-text { background: var(--ribbon); color: var(--snow); }
+.chip[data-kind="notyet"], .lbl[data-kind="notyet"] .lbl-text { background: var(--ice); color: var(--ink); }
+
+.programs { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 4px; }
+.prog {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: none; border: 0; border-top: 1px solid var(--shadow); padding: 12px 6px; cursor: pointer; text-align: left;
+  font-weight: 700; transition: background-color 160ms ease;
+}
+blockquote {
+  margin: 8px 0 16px; padding: 16px 18px; background: var(--ice); border-radius: var(--radius-sm);
+  font-family: var(--font-display); font-size: 1.25rem; line-height: 1.3;
+}
+.verdict { display: flex; gap: 8px; align-items: center; font-weight: 700; color: var(--ribbon); }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 16px; }
+.cols h3 { font-family: var(--font-body); font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+.cols ul { list-style: none; margin: 0; padding: 0; font-size: 0.9375rem; }
+.cols li { padding: 4px 0; border-top: 1px solid var(--shadow); }
+.wide { max-width: 40rem; }
+.status { font-weight: 700; margin-top: 16px; min-height: 3em; }
+.timeline { list-style: none; margin: 16px 0 20px; padding: 0; }
+.timeline li { display: flex; gap: 10px; align-items: center; padding: 6px 0; color: var(--ink-soft); }
+.timeline li svg { flex: none; color: var(--shadow); }
+.timeline li[data-state="done"] { color: var(--ink); }
+.timeline li[data-state="done"] svg { color: var(--pine); }
+.timeline li[data-state="next"] { color: var(--ink); font-weight: 700; }
+.timeline li[data-state="next"] svg { color: var(--lantern); }
+
+.foot { position: relative; z-index: 2; background: var(--ink); color: var(--ice); padding: 32px clamp(20px, 5vw, 72px); font-size: 0.9375rem; }
+.foot p { max-width: 1240px; margin: 0 auto; }
+
+/* 3D labels */
+.lbl-wrap { transition: opacity 240ms ease; }
+.labels { transition: opacity 500ms ease; }
+.labels:not(.is-in) { opacity: 0; }
+.lbl-wrap[data-show] { opacity: 0; }
+body[data-step="hero"] .lbl-wrap[data-show~="hero"],
+body[data-step="find"] .lbl-wrap[data-show~="find"],
+body[data-step="check"] .lbl-wrap[data-show~="check"],
+body[data-step="disclose"] .lbl-wrap[data-show~="disclose"],
+body[data-step="approve"] .lbl-wrap[data-show~="approve"],
+body[data-step="watch"] .lbl-wrap[data-show~="watch"],
+body[data-step="pickup"] .lbl-wrap[data-show~="pickup"] { opacity: 1; }
+.lbl {
+  display: flex; flex-direction: column; gap: 3px; align-items: flex-start;
+  background: var(--snow); color: var(--ink); border-radius: var(--radius-sm);
+  padding: 6px 10px; font-size: 0.8125rem; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--ink) 80%, transparent);
+  transition: background-color 160ms ease, transform 200ms var(--ease-out);
+}
+.lbl-state { display: flex; align-items: center; gap: 4px; }
+.lbl-text { padding: 1px 7px; border-radius: 999px; font-size: 0.75rem; }
+.lbl .check { display: none; color: var(--pine); }
+body.checked .lbl .check { display: inline-block; }
+.is-hover .lbl { background: var(--lantern); transform: translateY(-4px); }
+.lbl small { font-weight: 400; color: var(--ink-soft); font-size: 0.75rem; }
+.lbl.dark { background: var(--ink); color: var(--snow); }
+.lbl.dark small { color: var(--ice); }
+.lbl.flag[data-state="done"] { background: var(--pine); color: var(--snow); }
+.lbl.flag[data-state="next"] { background: var(--lantern); color: var(--ink); }
+
+/* detail panel */
+.panel {
+  position: fixed; z-index: 7; top: 84px; right: 24px; bottom: 24px; width: min(25rem, calc(100% - 48px));
+  background: var(--snow); color: var(--ink); border-radius: var(--radius); box-shadow: var(--plate-shadow);
+  padding: 24px 28px; box-sizing: border-box; overflow-y: auto;
+  transform: translateX(calc(100% + 40px));
+  transition: transform 420ms var(--ease-drawer);
+}
+.panel.open { transform: none; }
+.panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.icon-btn { background: var(--ice); border: 0; border-radius: 999px; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; flex: none; transition: transform 160ms var(--ease-out); }
+.icon-btn:active { transform: scale(0.95); }
+.panel dl { margin: 16px 0; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 10px 12px; }
+.panel dt { color: var(--ink-soft); font-size: 0.9375rem; }
+.panel dd { margin: 0; font-weight: 700; }
+
+/* phone toast */
+.toast {
+  position: fixed; z-index: 8; right: 24px; bottom: 24px; width: min(22rem, calc(100% - 48px));
+  background: var(--ink); color: var(--snow); border-radius: 18px; padding: 16px 18px; box-sizing: border-box;
+  box-shadow: var(--plate-shadow);
+  opacity: 0; transform: translateY(24px); visibility: hidden;
+  transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out), visibility 0s linear 300ms;
+}
+.toast.show { opacity: 1; transform: none; visibility: visible; transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out), visibility 0s; }
+.toast-from { display: flex; justify-content: space-between; font-size: 0.875rem; color: var(--ice); margin-bottom: 6px; }
+.toast p { margin: 0 0 12px; font-size: 1rem; }
+.toast .actions { margin-top: 0; gap: 8px; }
+.toast .btn { padding: 8px 14px; font-size: 0.9375rem; }
+
+/* reduced motion: fewer, gentler */
+.reduce .hero-plate, .reduce .panel, .reduce .toast, .reduce .lbl { transform: none !important; }
+.reduce .panel { opacity: 0; visibility: hidden; transition: opacity 200ms ease, visibility 0s linear 200ms; }
+.reduce .panel.open { opacity: 1; visibility: visible; transition: opacity 200ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-plate, .panel, .toast, .lbl { transform: none !important; }
+  .panel { opacity: 0; visibility: hidden; transition: opacity 200ms ease, visibility 0s linear 200ms; }
+  .panel.open { opacity: 1; visibility: visible; transition: opacity 200ms ease; }
+}
+
+@media (max-width: 1080px) { .rail { display: none; } .wrap.right { padding-right: 0; } }
+@media (max-width: 760px) {
+  .switch small, .badge { display: none; }
+  .mark { font-size: 1.1rem; }
+  .plate { max-width: none; padding: 22px; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .stop { height: auto; min-height: 100svh; padding-block: 96px 32px; }
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body data-step="hero">
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="labels" class="labels" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="#hero">No Kid Skipped</a>
+  <div class="controls">
+    <span class="badge">Demo data</span>
+    <button class="switch" id="switchB" role="switch" aria-checked="false">
+      <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+      <span class="switch-text"><small>Demo control</small>Open Bayview Late Signup</span>
+    </button>
+    <button class="tog" id="reduceBtn" aria-pressed="false">Reduce motion</button>
+  </div>
+</header>
+
+<nav class="rail" aria-label="Route">
+  <ol>
+    <li><button data-go="find">Find</button></li>
+    <li><button data-go="check">Check</button></li>
+    <li><button data-go="disclose">Disclose</button></li>
+    <li><button data-go="approve">Approve</button></li>
+    <li><button data-go="watch">Watch</button></li>
+    <li><button data-go="pickup">Pickup</button></li>
+  </ol>
+</nav>
+
+<main>
+  <section class="stop hero" id="hero">
+    <div class="wrap">
+      <div class="plate ink hero-plate" id="heroPlate">
+        <h1>Every toy program, lit before Christmas.</h1>
+        <p class="lede">Three elves map, fill and watch. 1Password keeps every secret home.</p>
+        <div class="actions">
+          <button class="btn btn-primary" data-go="find">Follow the route</button>
+          <button class="btn btn-ghost" data-go="approve">See the vault</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stop" id="find">
+    <div class="wrap">
+      <div class="plate">
+        <h2>Scout read four official pages.</h2>
+        <p>Every fact carries a quoted rule and its source. Pick a program here or a lantern on the map.</p>
+        <ul class="programs">
+          <li><button class="prog" data-program="bayview"><span>Bayview Holiday Toy Portal</span><span class="chip" data-kind="open">Open</span></button></li>
+          <li><button class="prog" data-program="harbor"><span>Harbor Lights Toy Giveaway</span><span class="chip" data-kind="closed">Closed</span></button></li>
+          <li><button class="prog" data-program="hilltop"><span>Hilltop Family Gift Program</span><span class="chip" data-kind="conflict">Open</span></button></li>
+          <li><button class="prog" data-program="bayview-b"><span>Bayview Late Signup</span><span class="chip" data-kind="notyet">Not open yet</span></button></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="stop" id="check">
+    <div class="wrap right">
+      <div class="plate">
+        <h2>xAI checked every rule against its quote.</h2>
+        <p>A record without a quote goes back to Scout. Hilltop rules itself out in its own words:</p>
+        <blockquote>“Families registered with another toy program this season are not eligible.”</blockquote>
+        <p class="verdict"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 2.5l6 11H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 7v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Conflict: you already applied to Bayview.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="stop" id="disclose">
+    <div class="wrap">
+      <div class="plate wide">
+        <h2>Only three facts leave home.</h2>
+        <p>Watch them ride the route to Bayview. Everything else stays in the house.</p>
+        <div class="cols">
+          <div><h3>Shared</h3><ul><li>ZIP 94103</li><li>Household of 3</li><li>Ages 4–6 and 9–11</li></ul></div>
+          <div><h3>Withheld</h3><ul><li>Names, birthdates</li><li>Documents, ID numbers</li><li>Your family’s story</li></ul></div>
+          <div><h3>Bring to pickup</h3><ul><li>Photo ID</li><li>Proof of address</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stop" id="approve">
+    <div class="wrap right">
+      <div class="plate">
+        <h2>The vault signs in. It never opens.</h2>
+        <p>Approve on your phone and 1Password fills the login and one-time code for Helper Elf.</p>
+        <button class="btn btn-primary" id="approveBtn">Approve sign-in</button>
+        <p class="status" id="approveStatus" role="status">Helper is waiting at the Bayview sign-in.</p>
+        <p class="small">Proof of address travels by secure link: one recipient, expires in 7 days.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="stop" id="watch">
+    <div class="wrap">
+      <div class="plate">
+        <h2>Watch Elf speaks only when something changes.</h2>
+        <p>A routine re-checks the shortlist every 30 minutes and messages your phone.</p>
+        <button class="btn btn-ghost" id="watchBtn" aria-pressed="false">Open Bayview Late Signup</button>
+        <p class="small">Demo control: flips the mock admin switch.</p>
+        <p class="status" id="watchStatus" role="status">Last check: nothing changed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="stop" id="pickup">
+    <div class="wrap right">
+      <div class="plate">
+        <h2>Dec 19, 5 to 7 PM. Bring photo ID.</h2>
+        <ol class="timeline" id="timeline">
+          <li><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Found by Scout</li>
+          <li><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Checked by xAI</li>
+          <li><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Parent approved</li>
+          <li><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Submitted</li>
+          <li><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Received (demo)</li>
+          <li><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Pickup Dec 19, 5–7 PM</li>
+        </ol>
+        <button class="btn btn-ghost" id="resetBtn">Reset demo</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Every program, family detail and document here is demo data. The map is procedural Three.js: no external models, textures or photos.</p>
+</footer>
+
+<aside class="panel" id="panel" aria-labelledby="panelTitle" inert data-lenis-prevent>
+  <div class="panel-head">
+    <h3 id="panelTitle">Program</h3>
+    <button class="icon-btn" id="panelClose" aria-label="Close details"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  </div>
+  <span class="chip" id="panelChip" data-kind="open">Open</span>
+  <dl>
+    <dt>Verdict</dt><dd id="pVerdict"></dd>
+    <dt>Deadline</dt><dd id="pDeadline"></dd>
+    <dt>Pickup</dt><dd id="pPickup"></dd>
+    <dt>Bring</dt><dd id="pBring"></dd>
+  </dl>
+  <blockquote id="pRule"></blockquote>
+  <p id="pNote"></p>
+  <p class="small">Demo data. The live build links the official page Scout read.</p>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <div class="toast-from"><span>Watch Elf</span><span>now</span></div>
+  <p id="toastBody"></p>
+  <div class="actions">
+    <button class="btn btn-primary" id="toastView">View program</button>
+    <button class="btn btn-ghost" id="toastDismiss">Dismiss</button>
+  </div>
+</div>
+
+<script>setTimeout(() => document.getElementById('heroPlate').classList.add('is-in'), 4500);</script>
+<script type="module">
+import * as THREE from 'three';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement;
+const body = document.body;
+const tok = n => getComputedStyle(root).getPropertyValue(n).trim();
+const STEPS = ['hero', 'find', 'check', 'disclose', 'approve', 'watch', 'pickup'];
+const state = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, bOpen: false, approved: false, step: -1, panelId: null };
+let world = null;
+
+/* ---------- demo data ---------- */
+const PROGRAMS = {
+  bayview: { name: 'Bayview Holiday Toy Portal', status: 'Open', kind: 'open', verdict: 'Eligible', deadline: 'Dec 16', pickup: 'Dec 19, 5–7 PM, Bayview Rec Center (T line)', bring: 'Photo ID and proof of address', rule: '“Open to households in 94103 and 94124 with children 12 and under.”', note: 'Helper Elf is preparing this application and will stop for your approval.' },
+  harbor: { name: 'Harbor Lights Toy Giveaway', status: 'Closed', kind: 'closed', verdict: 'Closed', deadline: 'Registration closed Dec 5', pickup: 'None this season', bring: 'Nothing', rule: '“Registration closed Dec 5.”', note: 'Scout will not re-check a closed program this season.' },
+  hilltop: { name: 'Hilltop Family Gift Program', status: 'Open', kind: 'conflict', verdict: 'Rule conflict', deadline: 'Dec 18', pickup: 'Dec 20, 10 AM–1 PM', bring: 'Photo ID', rule: '“Families registered with another toy program this season are not eligible.”', note: 'You already applied to Bayview, so Helper stopped and explained instead of applying.' },
+  'bayview-b': {}
+};
+const B_CLOSED = { name: 'Bayview Late Signup', status: 'Not open yet', kind: 'notyet', verdict: 'Watching', deadline: 'Not announced', pickup: 'Evening pickup, transit-friendly', bring: 'Photo ID and proof of address', rule: '“Late signup opens once the first round is full.”', note: 'Watch Elf re-checks this page every 30 minutes.' };
+const B_OPEN = { status: 'Open', kind: 'open', verdict: 'Newly open', deadline: 'Dec 21', pickup: 'Dec 21, 6–8 PM, Bayview Rec Center (T line)', note: 'Watch Elf spotted the opening and messaged you. It matches your evening, transit-only preference.' };
+Object.assign(PROGRAMS['bayview-b'], B_CLOSED);
+
+/* ---------- smooth scroll: Lenis on the GSAP ticker ---------- */
+gsap.registerPlugin(ScrollTrigger);
+let lenis = null;
+function startLenis() {
+  if (lenis || state.reduce) return;
+  lenis = new Lenis({ autoRaf: false, lerp: 0.085 });
+  lenis.on('scroll', ScrollTrigger.update);
+}
+function stopLenis() { if (lenis) { lenis.destroy(); lenis = null; } }
+gsap.ticker.add(t => { if (lenis) lenis.raf(t * 1000); });
+gsap.ticker.lagSmoothing(0);
+function go(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (lenis) lenis.scrollTo(el, { duration: 1.6, easing: t => 1 - Math.pow(1 - t, 4) });
+  else el.scrollIntoView();
+}
+$$('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+
+/* ---------- scroll position as a route parameter ---------- */
+const stops = $$('.stop');
+let tops = [];
+function measure() { tops = stops.map(s => s.offsetTop); }
+function scrollParam() {
+  const y = window.scrollY;
+  for (let i = 0; i < tops.length - 1; i++) {
+    if (y < tops[i + 1]) return i + Math.max(0, (y - tops[i]) / (tops[i + 1] - tops[i]));
+  }
+  return tops.length - 1;
+}
+function setStep(i) {
+  if (i === state.step) return;
+  state.step = i;
+  body.dataset.step = STEPS[i];
+  body.classList.toggle('checked', i >= 2);
+  $$('.rail button').forEach(b => b.dataset.go === STEPS[i] ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+  if (world) world.refreshLabels();
+  closePanel();
+}
+addEventListener('scroll', () => setStep(Math.min(STEPS.length - 1, Math.round(scrollParam()))), { passive: true });
+
+/* ---------- panel ---------- */
+const panel = $('#panel');
+let lastFocus = null;
+function fillPanel(id) {
+  const p = PROGRAMS[id];
+  $('#panelTitle').textContent = p.name;
+  const chip = $('#panelChip'); chip.dataset.kind = p.kind; chip.textContent = p.status;
+  $('#pVerdict').textContent = p.verdict;
+  $('#pDeadline').textContent = p.deadline;
+  $('#pPickup').textContent = p.pickup;
+  $('#pBring').textContent = p.bring;
+  $('#pRule').textContent = p.rule;
+  $('#pNote').textContent = p.note;
+}
+function openPanel(id) {
+  state.panelId = id;
+  fillPanel(id);
+  lastFocus = document.activeElement;
+  panel.removeAttribute('inert');
+  panel.classList.add('open');
+  $('#panelClose').focus({ preventScroll: true });
+  if (world) world.focus(id);
+}
+function closePanel() {
+  if (!state.panelId) return;
+  state.panelId = null;
+  panel.classList.remove('open');
+  panel.setAttribute('inert', '');
+  if (world) world.unfocus();
+  if (lastFocus && lastFocus !== body && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+}
+$('#panelClose').addEventListener('click', closePanel);
+$$('.prog').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.program)));
+addEventListener('keydown', e => { if (e.key === 'Escape') { closePanel(); hideToast(); } });
+
+function refreshProgramUI() {
+  for (const id in PROGRAMS) {
+    const p = PROGRAMS[id];
+    $$(`[data-program="${id}"] .chip`).forEach(c => { c.dataset.kind = p.kind; c.textContent = p.status; });
+  }
+  if (world) world.refreshLabels();
+  if (state.panelId) fillPanel(state.panelId);
+}
+
+/* ---------- phone toast ---------- */
+const toast = $('#toast');
+let toastTimer;
+function showToast(text) {
+  $('#toastBody').textContent = text;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 10000);
+}
+function hideToast() { toast.classList.remove('show'); }
+$('#toastDismiss').addEventListener('click', hideToast);
+$('#toastView').addEventListener('click', () => { hideToast(); openPanel('bayview-b'); });
+
+/* ---------- demo control: Bayview Late Signup ---------- */
+const switchB = $('#switchB'), watchBtn = $('#watchBtn'), watchStatus = $('#watchStatus');
+function setBOpen(v) {
+  if (state.bOpen === v) return;
+  state.bOpen = v;
+  switchB.setAttribute('aria-checked', String(v));
+  watchBtn.setAttribute('aria-pressed', String(v));
+  watchBtn.textContent = v ? 'Close Bayview Late Signup' : 'Open Bayview Late Signup';
+  Object.assign(PROGRAMS['bayview-b'], v ? B_OPEN : B_CLOSED);
+  watchStatus.textContent = v ? 'Admin switch flipped. The next sweep of Watch Elf will catch it.' : 'Last check: nothing changed.';
+  refreshProgramUI();
+  if (v) { if (world) world.openB(onDetected); else setTimeout(onDetected, 700); }
+  else { if (world) world.closeB(); hideToast(); }
+}
+function onDetected() {
+  if (!state.bOpen) return;
+  watchStatus.textContent = 'Change found: Bayview Late Signup is open. Message sent to your phone.';
+  showToast('Bayview Late Signup just opened. Evening pickup, near your T line.');
+}
+switchB.addEventListener('click', () => setBOpen(!state.bOpen));
+watchBtn.addEventListener('click', () => setBOpen(!state.bOpen));
+
+/* ---------- approve sign-in ---------- */
+const approveBtn = $('#approveBtn'), approveStatus = $('#approveStatus');
+let approveTimers = [];
+function approve() {
+  if (state.approved || approveBtn.disabled) return;
+  approveBtn.disabled = true;
+  approveStatus.textContent = 'Approval request sent to your phone.';
+  approveTimers.push(setTimeout(() => {
+    approveStatus.textContent = 'Approved. 1Password is filling the login and one-time code.';
+    if (world) world.approve(done); else approveTimers.push(setTimeout(done, 900));
+  }, state.reduce ? 300 : 1100));
+  function done() {
+    state.approved = true;
+    approveBtn.textContent = 'Signed in';
+    approveStatus.textContent = 'Signed in. Helper saw a filled form, never the password.';
+    setTimeline();
+  }
+}
+approveBtn.addEventListener('click', approve);
+function setTimeline() {
+  const doneCount = state.approved ? 5 : 2;
+  $$('#timeline li').forEach((li, i) => { li.dataset.state = i < doneCount ? 'done' : i === doneCount ? 'next' : 'todo'; });
+  if (world) world.setFlags(doneCount);
+}
+$('#resetBtn').addEventListener('click', () => {
+  approveTimers.forEach(clearTimeout); approveTimers = [];
+  state.approved = false;
+  approveBtn.disabled = false; approveBtn.textContent = 'Approve sign-in';
+  approveStatus.textContent = 'Helper is waiting at the Bayview sign-in.';
+  if (world) world.resetApprove();
+  setBOpen(false); setTimeline(); hideToast(); closePanel();
+});
+
+/* ---------- reduce motion ---------- */
+const reduceBtn = $('#reduceBtn');
+function applyReduce() {
+  body.classList.toggle('reduce', state.reduce);
+  reduceBtn.setAttribute('aria-pressed', String(state.reduce));
+  if (state.reduce) stopLenis(); else startLenis();
+}
+reduceBtn.addEventListener('click', () => { state.reduce = !state.reduce; applyReduce(); });
+
+/* =================================================================
+   THE WORLD
+   ================================================================= */
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(x, z) { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = hash(ix, iz), b = hash(ix + 1, iz), c = hash(ix, iz + 1), d = hash(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+function fbm(x, z) { let v = 0, amp = 0.5, f = 1; for (let i = 0; i < 4; i++) { v += amp * vnoise(x * f, z * f); f *= 2.03; amp *= 0.5; } return v; }
+function smooth(e0, e1, x) { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
+function hRaw(x, z) {
+  let h = fbm(x * 0.035 + 3.1, z * 0.035 - 1.7) * 5 - 1.6;
+  h += 4.2 * Math.exp(-((x + 7) ** 2 + (z + 26) ** 2) / 120);
+  h += 3.6 * Math.exp(-((x - 22) ** 2 + (z + 20) ** 2) / 100);
+  const bay = smooth(-24, -34, x);
+  h = h * (1 - bay) - 2.6 * bay;
+  h += 3.4 * Math.exp(-((x + 33) ** 2 + (z - 4) ** 2) / 30);
+  return h;
+}
+const LANTERN_XZ = { bayview: [10, 6], harbor: [-20, -10], hilltop: [22, -20], 'bayview-b': [0, 21] };
+const VAULT_XZ = [-7, -26], TOWER_XZ = [-33, 4], HOME_XZ = [-14, 27], HELPER_XZ = [12.6, 8.8];
+const SITES = [...Object.values(LANTERN_XZ), VAULT_XZ, TOWER_XZ, HOME_XZ, HELPER_XZ].map(([x, z]) => [x, z, hRaw(x, z)]);
+function height(x, z) {
+  let h = hRaw(x, z);
+  for (const [sx, sz, sh] of SITES) {
+    const d = Math.hypot(x - sx, z - sz);
+    if (d < 7) { const w = smooth(7, 3.5, d); h = h * (1 - w) + sh * w; }
+  }
+  return h;
+}
+
+function buildWorld(canvas) {
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  } catch (e) { return null; }
+  if (!renderer.getContext()) return null;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+
+  const labelRenderer = new CSS2DRenderer({ element: $('#labels') });
+  labelRenderer.setSize(innerWidth, innerHeight);
+
+  const col = n => new THREE.Color(tok(n));
+  const P = { snow: col('--snow'), shadow: col('--shadow'), ink: col('--ink'), lantern: col('--lantern'), ribbon: col('--ribbon'), pine: col('--pine'), ice: col('--ice'), brass: col('--brass'), stone: col('--stone'), cheek: col('--cheek'), trail: col('--trail') };
+  const UP = new THREE.Vector3(0, 1, 0);
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true, ...o });
+  const shadowed = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(col('--fog'), 60, 175);
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 900);
+  scene.add(camera);
+
+  /* sky: blue-hour gradient sphere */
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { uTop: { value: col('--sky-top') }, uHor: { value: col('--sky-horizon') }, uWarm: { value: P.lantern } },
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uWarm; varying vec3 vDir;
+      void main(){ float h = vDir.y; vec3 c = mix(uHor, uTop, smoothstep(-0.02, 0.45, h));
+        c = mix(c, uWarm, 0.10 * smoothstep(0.12, 0.0, abs(h - 0.01)) * smoothstep(-0.6, 0.4, vDir.z));
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`
+  }));
+  scene.add(sky);
+
+  /* light: low sun, long blue shadows */
+  scene.add(new THREE.HemisphereLight(col('--sky-horizon'), P.shadow, 1.5));
+  const sun = new THREE.DirectionalLight(P.ice, 2.3);
+  sun.position.set(-60, 24, 46);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 1, far: 220 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.4;
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.add(sun);
+
+  /* terrain */
+  const tg = new THREE.PlaneGeometry(170, 170, 150, 150);
+  tg.rotateX(-Math.PI / 2);
+  const tp = tg.attributes.position;
+  for (let i = 0; i < tp.count; i++) tp.setY(i, height(tp.getX(i), tp.getZ(i)));
+  tg.computeVertexNormals();
+  const terrain = new THREE.Mesh(tg, mat(P.snow, { roughness: 0.95 }));
+  terrain.receiveShadow = true;
+  scene.add(terrain);
+  const ice = new THREE.Mesh(new THREE.PlaneGeometry(90, 240), new THREE.MeshStandardMaterial({ color: P.ice, roughness: 0.18, metalness: 0.05 }));
+  ice.rotation.x = -Math.PI / 2; ice.position.set(-65, -0.5, 0); ice.receiveShadow = true;
+  scene.add(ice);
+
+  /* the family's transit route: a red ribbon */
+  const ribbonBase = new THREE.CatmullRomCurve3([[-34, 33], [-16, 25], [-4, 24], [4, 17], [9, 11], [14, 3], [20, -8], [30, -16], [48, -22]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  const ribbon2D = ribbonBase.getSpacedPoints(160);
+  const ribbonCurve = new THREE.CatmullRomCurve3(ribbon2D.map(p => new THREE.Vector3(p.x, height(p.x, p.z) + 0.45, p.z)));
+  ribbonCurve.arcLengthDivisions = 1200;
+  const ribbonMesh = new THREE.Mesh(new THREE.TubeGeometry(ribbonCurve, 320, 0.28, 6, false), mat(P.ribbon, { roughness: 0.55, emissive: P.ribbon, emissiveIntensity: 0.12 }));
+  ribbonMesh.castShadow = true;
+  scene.add(ribbonMesh);
+  const nearest = (x, z) => { let best = 0, bd = Infinity; for (let i = 0; i <= 400; i++) { const p = ribbonCurve.getPointAt(i / 400); const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; best = i / 400; } } return best; };
+  const tHome = nearest(HOME_XZ[0] + 2, HOME_XZ[1] - 2), tBay = nearest(LANTERN_XZ.bayview[0], LANTERN_XZ.bayview[1]);
+  const nearRibbon = (x, z) => ribbon2D.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < 10);
+
+  /* pine forests with snow caps */
+  const pineGeo = new THREE.ConeGeometry(1, 3.2, 6); pineGeo.translate(0, 1.6, 0);
+  const capGeo = new THREE.ConeGeometry(0.55, 1.3, 6); capGeo.translate(0, 2.75, 0);
+  const N_P = 560;
+  const pines = new THREE.InstancedMesh(pineGeo, mat(P.pine), N_P);
+  const caps = new THREE.InstancedMesh(capGeo, mat(P.snow), N_P);
+  pines.castShadow = caps.castShadow = true; pines.receiveShadow = true;
+  { const rnd = mulberry(7), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(), p3 = new THREE.Vector3();
+    let placed = 0, tries = 0;
+    while (placed < N_P && tries < 24000) {
+      tries++;
+      const x = (rnd() - 0.5) * 160, z = (rnd() - 0.5) * 160;
+      if (x < -25) continue;
+      if (vnoise(x * 0.07 + 11, z * 0.07 - 3) < 0.48) continue;
+      if (SITES.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < 49)) continue;
+      if (nearRibbon(x, z)) continue;
+      const sc = 0.6 + rnd() * 0.9;
+      q.setFromAxisAngle(UP, rnd() * 6.28);
+      m4.compose(p3.set(x, height(x, z) - 0.1, z), q, s3.set(sc, sc * (0.9 + rnd() * 0.4), sc));
+      pines.setMatrixAt(placed, m4); caps.setMatrixAt(placed, m4); placed++;
+    }
+    pines.count = caps.count = placed;
+  }
+  scene.add(pines, caps);
+
+  /* houses */
+  const winMat = new THREE.MeshStandardMaterial({ color: P.lantern, emissive: P.lantern, emissiveIntensity: 1.4 });
+  function makeHouse(s, roof) {
+    const g = new THREE.Group();
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 2), mat(P.ice)); walls.position.y = 0.9;
+    const top = new THREE.Mesh(new THREE.ConeGeometry(1.95, 1.4, 4), mat(roof)); top.position.y = 2.5; top.rotation.y = Math.PI / 4;
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.05), winMat); win.position.set(0.55, 1.05, 1.01);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.8, 0.05), mat(P.ink)); door.position.set(-0.45, 0.4, 1.01);
+    g.add(walls, top, win, door); g.scale.setScalar(s * 1.4);
+    return shadowed(g);
+  }
+  const HOUSES = [[6, 14, 1, 'ribbon'], [17, 13, 0.9, 'pine'], [-5, 9, 1.1, 'ink'], [19, 1, 0.85, 'ribbon'], [-3, -5, 1, 'pine'], [5, -13, 0.9, 'ink'], [28, 6, 1, 'pine'], [-10, 16, 0.8, 'ribbon'], [32, -8, 0.9, 'ink'], [-22, 20, 0.9, 'pine']];
+  const rr = mulberry(3);
+  for (const [x, z, s, roof] of HOUSES) { const h = makeHouse(s, P[roof]); h.position.set(x, height(x, z) - 0.25, z); h.rotation.y = rr() * 1.2 - 0.6; scene.add(h); }
+  const home = makeHouse(1.25, P.ribbon);
+  home.position.set(HOME_XZ[0], height(...HOME_XZ) - 0.1, HOME_XZ[1]); home.rotation.y = 0.5;
+  scene.add(home);
+
+  /* labels */
+  const CHECK = '<svg class="check" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const LOCK = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  function label(html, show, cls = '') {
+    const wrap = document.createElement('div');
+    wrap.className = 'lbl-wrap';
+    if (show) wrap.dataset.show = show;
+    wrap.innerHTML = `<div class="lbl ${cls}">${html}</div>`;
+    return { obj: new CSS2DObject(wrap), wrap, el: wrap.firstElementChild };
+  }
+
+  /* program lanterns */
+  const progObjs = {};
+  const hitMeshes = [];
+  const hitGeo = new THREE.SphereGeometry(2.3, 8, 6);
+  const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  let li = 0;
+  for (const id in LANTERN_XZ) {
+    const [x, z] = LANTERN_XZ[id];
+    const g = new THREE.Group(); g.position.set(x, height(x, z), z); scene.add(g);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 7, 6), mat(P.ink)); pole.position.y = 3.5;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.12), mat(P.ink)); arm.position.set(0.6, 6.9, 0);
+    const hang = new THREE.Group(); hang.position.set(1.2, 6.85, 0);
+    const paperMat = new THREE.MeshStandardMaterial({ color: id === 'harbor' ? P.ice : P.snow, emissive: P.lantern, emissiveIntensity: 0, roughness: 0.7, flatShading: true });
+    const lan = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.3, 10), paperMat); lan.position.y = -1.0;
+    const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.66, 0.25, 10), mat(P.ink)); capT.position.y = -0.25;
+    const capB = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.3, 0.2, 10), mat(P.ink)); capB.position.y = -1.75;
+    hang.add(lan, capT, capB);
+    g.add(pole, arm, hang);
+    shadowed(g);
+    let light = null;
+    if (id !== 'harbor') { light = new THREE.PointLight(P.lantern, 0, 28, 2); light.position.set(1.2, 5.6, 0); g.add(light); }
+    if (id === 'harbor') { g.rotation.z = 0.2; g.rotation.x = -0.08; }
+    const hit = new THREE.Mesh(hitGeo, hitMat); hit.position.set(1.2, 5.8, 0); hit.userData.id = id; g.add(hit); hitMeshes.push(hit);
+    const L = label(`<span class="lbl-name"></span><span class="lbl-state">${CHECK}<span class="lbl-text"></span></span>`);
+    L.obj.position.set(1.2, 8.7, 0); g.add(L.obj);
+    g.updateMatrixWorld(true);
+    progObjs[id] = { g, hang, paperMat, light, L, lit: 0, hover: 0, glow: id === 'bayview' ? 1.7 : id === 'hilltop' ? 1.3 : 0, pos: hit.getWorldPosition(new THREE.Vector3()), seed: li++ };
+  }
+  // hilltop: ribbon knot + slow red pulse ring
+  const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.32, 0.09, 64, 8, 2, 3), mat(P.ribbon, { roughness: 0.5 }));
+  knot.position.set(0, 4.4, 0); progObjs.hilltop.g.add(knot);
+  const pulseMat = new THREE.MeshBasicMaterial({ color: P.ribbon, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  const pulse = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.35, 48), pulseMat);
+  pulse.rotation.x = -Math.PI / 2; pulse.position.set(1.2, 0.15, 0); progObjs.hilltop.g.add(pulse);
+  // late signup: countdown ring on the snow
+  const bG = progObjs['bayview-b'].g;
+  const track = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.2, 64), new THREE.MeshBasicMaterial({ color: P.shadow, transparent: true, opacity: 0.6, depthWrite: false }));
+  track.rotation.x = -Math.PI / 2; track.position.set(1.2, 0.14, 0);
+  const fillGeo = new THREE.RingGeometry(1.8, 2.2, 64);
+  const fill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: P.lantern, transparent: true, depthWrite: false }));
+  fill.rotation.x = -Math.PI / 2; fill.position.set(1.2, 0.17, 0);
+  bG.add(track, fill);
+  const bAnim = { prog: 0, glow: 0 };
+
+  /* elves */
+  function makeElf(coat) {
+    const g = new THREE.Group();
+    const bodyM = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, 1.1, 7), mat(coat)); bodyM.position.y = 0.55;
+    const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), mat(P.cheek)); head.position.y = 1.35;
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.75, 7), mat(P.ribbon)); hat.position.set(0.05, 1.8, 0); hat.rotation.z = -0.25;
+    const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.1, 0), mat(P.snow)); pom.position.set(0.18, 2.15, 0);
+    g.add(bodyM, head, hat, pom);
+    g.scale.setScalar(1.5);
+    return shadowed(g);
+  }
+  // Scout: pulls a sled along a loop of lanterns, leaving a trail
+  const scoutBase = new THREE.CatmullRomCurve3([[14, 10], [24, -14], [6, -20], [-16, -6], [-8, 14], [4, 25], [16, 18]].map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
+  const scoutCurve = new THREE.CatmullRomCurve3(scoutBase.getSpacedPoints(300).slice(0, 300).map(p => new THREE.Vector3(p.x, height(p.x, p.z) + 0.1, p.z)), true);
+  scoutCurve.arcLengthDivisions = 1500;
+  const TRAIL_SEG = 600;
+  const trailGeo = new THREE.TubeGeometry(scoutCurve, TRAIL_SEG, 0.1, 4, true);
+  const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ color: P.trail }));
+  scene.add(trail);
+  const scout = makeElf(P.pine);
+  const sled = new THREE.Group();
+  const sledBox = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 1.3), mat(P.brass)); sledBox.position.y = 0.3;
+  const sledLoad = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.6), mat(P.ribbon)); sledLoad.position.y = 0.65;
+  const rope = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 1.2), mat(P.ink)); rope.position.set(0, 0.5, 1.0);
+  sled.add(sledBox, sledLoad, rope); sled.position.z = -1.6; scout.add(shadowed(sled));
+  scene.add(scout);
+  const scoutL = label('Scout Elf<small>searching official pages</small>', 'hero find');
+  scoutL.obj.position.set(0, 2.7, 0); scout.add(scoutL.obj);
+  // Helper: waits at Bayview with a tablet
+  const helper = makeElf(P.lantern);
+  helper.position.set(HELPER_XZ[0], height(...HELPER_XZ), HELPER_XZ[1]);
+  helper.lookAt(progObjs.bayview.pos.x, helper.position.y, progObjs.bayview.pos.z);
+  const tabletMat = new THREE.MeshStandardMaterial({ color: P.ink, emissive: P.ice, emissiveIntensity: 0.35 });
+  const tablet = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.05), tabletMat); tablet.position.set(0, 0.95, 0.48); tablet.rotation.x = -0.5;
+  helper.add(tablet);
+  scene.add(helper);
+  const helperL = label('Helper Elf<small>waiting for your approval</small>', 'disclose approve pickup');
+  helperL.obj.position.set(0, 2.8, 0); helper.add(helperL.obj);
+  // Watch: lighthouse on the bay, beam sweeping on its routine
+  const tower = new THREE.Group();
+  tower.position.set(TOWER_XZ[0], height(...TOWER_XZ), TOWER_XZ[1]);
+  [P.snow, P.ribbon, P.snow, P.ribbon].forEach((c, i) => { const r = 1.3 - i * 0.1; const m = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.1, r, 1.8, 10), mat(c)); m.position.y = 0.9 + i * 1.8; tower.add(m); });
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.2, 12), mat(P.ink)); deck.position.y = 7.3;
+  const lampMat = new THREE.MeshStandardMaterial({ color: P.snow, emissive: P.lantern, emissiveIntensity: 0 });
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.1, 10), lampMat); lamp.position.y = 8.0;
+  const roofT = new THREE.Mesh(new THREE.ConeGeometry(1.0, 1.0, 10), mat(P.ink)); roofT.position.y = 9.05;
+  tower.add(deck, lamp, roofT); shadowed(tower);
+  const beamPivot = new THREE.Group(); beamPivot.position.y = 8.0;
+  const beamHolder = new THREE.Group(); beamHolder.rotation.z = -0.1;
+  const beamGeo = new THREE.ConeGeometry(4.2, 48, 28, 1, true); beamGeo.translate(0, -24, 0); beamGeo.rotateZ(Math.PI / 2);
+
+  // Volumetric-looking beam: bright at the lamp, fades along its length and toward its silhouette.
+  function makeBeamMat(color, opacity) {
+    const m = new THREE.RawShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity } },
+      vertexShader: `precision highp float;
+        uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix; uniform mat3 normalMatrix;
+        attribute vec3 position; attribute vec3 normal; attribute vec2 uv;
+        varying float vAlong; varying float vRim;
+        void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vec3 n = normalize(normalMatrix * normal); vec3 v = normalize(-mv.xyz);
+          vAlong = uv.y; vRim = abs(dot(n, v)); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `precision highp float;
+        uniform vec3 uColor; uniform float uOpacity; varying float vAlong; varying float vRim;
+        void main(){ float a = pow(vAlong, 1.6) * pow(vRim, 1.8) * uOpacity; gl_FragColor = vec4(uColor * a, a); }`
+    });
+    Object.defineProperty(m, 'opacity', { get: () => m.uniforms.uOpacity.value, set: (v) => { if (m.uniforms) m.uniforms.uOpacity.value = v; } });
+    return m;
+  }
+  const beamMat = makeBeamMat(P.lantern, 0);
+  beamHolder.add(new THREE.Mesh(beamGeo, beamMat)); beamPivot.add(beamHolder); tower.add(beamPivot);
+  scene.add(tower);
+  const watchL = label('Watch Elf<small>routine every 30 min</small>', 'watch');
+  watchL.obj.position.set(0, 10.8, 0); tower.add(watchL.obj);
+  const lampWorld = new THREE.Vector3(TOWER_XZ[0], tower.position.y + 8, TOWER_XZ[1]);
+  const angleTo = id => { const p = progObjs[id].pos; return Math.atan2(-(p.z - lampWorld.z), p.x - lampWorld.x); };
+  const aB = angleTo('bayview-b'), aBay = angleTo('bayview');
+  let beamAngle = aBay + 1.2, prevDiff = 0;
+
+  /* vault: iced strongbox with a brass padlock that never opens */
+  const vault = new THREE.Group();
+  vault.position.set(VAULT_XZ[0], height(...VAULT_XZ), VAULT_XZ[1]);
+  vault.rotation.y = 0.55;
+  const core = new THREE.Mesh(new THREE.BoxGeometry(3, 2.4, 3), mat(P.stone)); core.position.y = 1.3;
+  const iceBlock = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.4, 4.4), new THREE.MeshStandardMaterial({ color: P.ice, transparent: true, opacity: 0.62, roughness: 0.12, metalness: 0.05, depthWrite: false }));
+  iceBlock.position.y = 1.7;
+  const padMat = new THREE.MeshStandardMaterial({ color: P.brass, metalness: 0.65, roughness: 0.35, emissive: P.lantern, emissiveIntensity: 0 });
+  const padBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.85, 0.35), padMat); padBody.position.set(0, 1.5, 2.4);
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.09, 8, 24, Math.PI), padMat); shackle.position.set(0, 1.92, 2.4);
+  vault.add(core, iceBlock, padBody, shackle); shadowed(vault); iceBlock.castShadow = false;
+  scene.add(vault);
+  const vaultL = label(`${LOCK} 1Password vault<small>login, one-time code, 2 documents</small>`, 'approve', 'dark');
+  vaultL.obj.position.set(0, 4.6, 0); vault.add(vaultL.obj);
+  vault.updateMatrixWorld(true); helper.updateMatrixWorld(true);
+  const tokStart = padBody.getWorldPosition(new THREE.Vector3());
+  const tokEnd = tablet.getWorldPosition(new THREE.Vector3());
+  const tokMid = tokStart.clone().lerp(tokEnd, 0.5); tokMid.y += 14;
+  const tokCurve = new THREE.QuadraticBezierCurve3(tokStart, tokMid, tokEnd);
+  const lightRibbonMat = new THREE.MeshBasicMaterial({ color: P.lantern, transparent: true, opacity: 0.9 });
+  const lightRibbon = new THREE.Mesh(new THREE.TubeGeometry(tokCurve, 120, 0.08, 6, false), lightRibbonMat);
+  lightRibbon.geometry.setDrawRange(0, 0); scene.add(lightRibbon);
+  const token = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshStandardMaterial({ color: P.lantern, emissive: P.lantern, emissiveIntensity: 1.5 }));
+  token.visible = false; scene.add(token);
+  const ap = { pad: 0, p: 0, tablet: 0.35 };
+  let apTl = null;
+
+  /* disclosure: three slips ride the ribbon; the rest stays home */
+  const homeL = label('Stays home<small>names, birthdates, documents, IDs</small>', 'disclose', 'dark');
+  homeL.obj.position.set(0, 4.6, 0); home.add(homeL.obj);
+  const slipMat = new THREE.MeshStandardMaterial({ color: P.snow, emissive: P.snow, emissiveIntensity: 0.25, side: THREE.DoubleSide });
+  const slips = ['ZIP 94103', 'Household of 3', 'Ages 4–6, 9–11'].map(txt => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), slipMat);
+    const L = label(txt, 'disclose'); L.obj.position.set(0, 1.3, 0); m.add(L.obj);
+    m.visible = false; scene.add(m); return m;
+  });
+
+  /* pickup timeline: six flags along the ribbon */
+  const FLAG_NAMES = ['Found', 'Checked', 'Approved', 'Submitted', 'Received', 'Pickup'];
+  const flagShape = new THREE.Shape(); flagShape.moveTo(0, 0); flagShape.lineTo(1.1, -0.35); flagShape.lineTo(0, -0.7);
+  const flagGeo = new THREE.ShapeGeometry(flagShape);
+  const flags = FLAG_NAMES.map((name, i) => {
+    const u = tHome + (tBay - tHome) * (i / 5);
+    const p = ribbonCurve.getPointAt(u), tan = ribbonCurve.getTangentAt(u);
+    const side = new THREE.Vector3().crossVectors(tan, UP).normalize().multiplyScalar(1.1);
+    const g = new THREE.Group(); g.position.copy(p).add(side); g.position.y = height(g.position.x, g.position.z);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 5), mat(P.ink)); pole.position.y = 1.2;
+    const fm = mat(P.shadow, { side: THREE.DoubleSide });
+    const fl = new THREE.Mesh(flagGeo, fm); fl.position.set(0, 2.35, 0);
+    g.add(pole, fl); scene.add(shadowed(g));
+    const L = label(name, 'pickup', 'flag'); L.obj.position.set(0, 3.3, 0); g.add(L.obj);
+    return { fm, L };
+  });
+
+  /* Santa: one authored moment on the pickup step */
+  const sleigh = new THREE.Group();
+  { const inner = new THREE.Group(); inner.rotation.y = -Math.PI / 2;
+    const sil = new THREE.MeshBasicMaterial({ color: P.ink, fog: false });
+    const red = new THREE.MeshBasicMaterial({ color: P.ribbon, fog: false });
+    const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); inner.add(o); return o; };
+    add(new THREE.BoxGeometry(1.6, 0.6, 0.9), sil, 0, 0.5, 0);
+    add(new THREE.BoxGeometry(0.3, 0.8, 0.9), sil, -0.75, 1.0, 0);
+    add(new THREE.TorusGeometry(0.35, 0.08, 6, 12, Math.PI), sil, 0.85, 0.55, 0);
+    add(new THREE.BoxGeometry(2.3, 0.06, 0.06), sil, 0.1, 0.05, 0.38);
+    add(new THREE.BoxGeometry(2.3, 0.06, 0.06), sil, 0.1, 0.05, -0.38);
+    add(new THREE.BoxGeometry(0.5, 0.6, 0.5), red, -0.2, 1.05, 0);
+    add(new THREE.BoxGeometry(0.4, 0.3, 0.4), red, 0.25, 0.95, 0);
+    add(new THREE.BoxGeometry(3.6, 0.03, 0.03), sil, 2.6, 0.75, 0);
+    [2.2, 3.4, 4.6].forEach(x => {
+      add(new THREE.BoxGeometry(0.9, 0.4, 0.32), sil, x, 0.75, 0);
+      add(new THREE.BoxGeometry(0.3, 0.28, 0.24), sil, x + 0.55, 1.05, 0);
+      add(new THREE.BoxGeometry(0.06, 0.5, 0.06), sil, x - 0.3, 0.35, 0);
+      add(new THREE.BoxGeometry(0.06, 0.5, 0.06), sil, x + 0.3, 0.35, 0);
+      add(new THREE.BoxGeometry(0.04, 0.35, 0.2), sil, x + 0.6, 1.35, 0);
+    });
+    sleigh.add(inner); sleigh.scale.setScalar(1.6); sleigh.visible = false; scene.add(sleigh);
+  }
+  const sleighCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(70, 34, -50), new THREE.Vector3(46, 30, -22), new THREE.Vector3(26, 22, -2), new THREE.Vector3(14, 13, 6)]);
+  const sleighST = { p: 0 };
+  ScrollTrigger.create({ trigger: '#pickup', start: 'top bottom', end: 'top top', scrub: true, onUpdate: s => { sleighST.p = s.progress; } });
+
+  /* paper bird: Watch Elf's message to your phone */
+  const birdMat = new THREE.MeshBasicMaterial({ color: P.snow, side: THREE.DoubleSide, fog: false });
+  const wingGeo = new THREE.BufferGeometry();
+  wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.45, 0, 0, -0.4, -0.85, 0, -0.15], 3));
+  const bird = new THREE.Group();
+  const wl = new THREE.Mesh(wingGeo, birdMat), wr = new THREE.Mesh(wingGeo, birdMat); wr.scale.x = -1;
+  bird.add(wl, wr); bird.scale.setScalar(1.6); bird.visible = false; scene.add(bird);
+  const birdState = { p: 0, active: false };
+
+  /* snow: two depths, wind follows the pointer */
+  const flake = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  function makeSnow(n, box, size, speed, opacity) {
+    const arr = new Float32Array(n * 3), vel = new Float32Array(n), rnd = mulberry(n);
+    for (let i = 0; i < n; i++) { arr[i * 3] = box[0] + rnd() * (box[1] - box[0]); arr[i * 3 + 1] = box[2] + rnd() * (box[3] - box[2]); arr[i * 3 + 2] = box[4] + rnd() * (box[5] - box[4]); vel[i] = speed * (0.6 + rnd() * 0.8); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: P.snow, size, map: flake, transparent: true, opacity, depthWrite: false }));
+    pts.frustumCulled = false;
+    return { pts, arr, vel, box, n };
+  }
+  const farSnow = makeSnow(3600, [-90, 90, -3, 60, -90, 90], 0.42, 2.2, 0.85);
+  const nearSnow = makeSnow(700, [-12, 12, -8, 9, -24, -2], 0.09, 1.1, 0.9);
+  scene.add(farSnow.pts); camera.add(nearSnow.pts);
+  let wind = 1.2, windT = 1.2;
+  function stepSnow(s, dt, t) {
+    const { arr, vel, box, n } = s; const w = box[1] - box[0], hgt = box[3] - box[2];
+    for (let i = 0; i < n; i++) {
+      const k = i * 3;
+      arr[k + 1] -= vel[i] * dt;
+      arr[k] += (wind + Math.sin(t * 0.8 + i) * 0.35) * dt;
+      if (arr[k + 1] < box[2]) arr[k + 1] += hgt;
+      if (arr[k] > box[1]) arr[k] -= w; else if (arr[k] < box[0]) arr[k] += w;
+    }
+    s.pts.geometry.attributes.position.needsUpdate = true;
+  }
+
+  /* camera route: one station per scroll section */
+  const STATIONS = [
+    [[6, 40, 74], [2, 0, -2]],
+    [[34, 26, 42], [4, 2, 0]],
+    [[-14, 18, 36], [6, 5, -2]],
+    [[-4, 14, 46], [-2, 2, 18]],
+    [[24, 18, 14], [0, 3, -12]],
+    [[-8, 16, 40], [-20, 5, 8]],
+    [[34, 12, 34], [14, 9, 4]]
+  ];
+  const posCurve = new THREE.CatmullRomCurve3(STATIONS.map(s => new THREE.Vector3(...s[0])));
+  const tgtCurve = new THREE.CatmullRomCurve3(STATIONS.map(s => new THREE.Vector3(...s[1])));
+  const INTRO_POS = new THREE.Vector3(0, 62, 130), INTRO_TGT = new THREE.Vector3(0, 60, -120);
+  const intro = { e: state.reduce ? 1 : 0 };
+  const camPos = INTRO_POS.clone(), camTgt = INTRO_TGT.clone();
+  if (state.reduce) { camPos.set(...STATIONS[0][0]); camTgt.set(...STATIONS[0][1]); }
+  const pathPos = new THREE.Vector3(), pathTgt = new THREE.Vector3(), desPos = new THREE.Vector3(), desTgt = new THREE.Vector3();
+  const F = { v: 0 }; const focusPos = new THREE.Vector3(), focusTgt = new THREE.Vector3();
+
+  /* pointer: hover, click, wind */
+  const ndc = new THREE.Vector2(9, 9), pointer = { sx: 0, sy: 0, x: 0, y: 0 };
+  const ray = new THREE.Raycaster();
+  let hovered = null, pointerOnCanvas = false;
+  addEventListener('pointermove', e => {
+    pointer.x = e.clientX / innerWidth * 2 - 1; pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+    ndc.set(pointer.x, pointer.y); pointerOnCanvas = e.target === canvas;
+    windT = 1.2 + pointer.x * 5;
+  }, { passive: true });
+  function pick() {
+    if (!pointerOnCanvas) return null;
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(hitMeshes, false)[0];
+    return hit ? hit.object.userData.id : null;
+  }
+  canvas.addEventListener('click', () => { const id = pick(); if (id) openPanel(id); });
+
+  /* api for the page */
+  let detectCb = null, detected = false, fallbackTimer = 0;
+  function detect() {
+    if (detected || !state.bOpen) return;
+    detected = true; clearTimeout(fallbackTimer);
+    watchL.el.innerHTML = 'Watch Elf<small>change found, messaging you</small>';
+    if (state.reduce) { detectCb && detectCb(); return; }
+    birdState.active = true; birdState.p = 0; bird.visible = true;
+    gsap.to(birdState, { p: 1, duration: 1.8, ease: 'power1.inOut', onComplete: () => { bird.visible = false; birdState.active = false; detectCb && detectCb(); } });
+  }
+  const api = {
+    refreshLabels() {
+      for (const id in progObjs) {
+        const p = PROGRAMS[id], L = progObjs[id].L;
+        L.el.dataset.kind = p.kind;
+        L.el.querySelector('.lbl-name').textContent = p.name;
+        L.el.querySelector('.lbl-text').textContent = state.step >= 2 ? p.verdict : p.status;
+      }
+    },
+    focus(id) {
+      const L = progObjs[id].pos;
+      const dir = camPos.clone().sub(L).setY(0).normalize();
+      focusPos.copy(L).addScaledVector(dir, 12).add(new THREE.Vector3(0, 3.5, 0));
+      const fwd = L.clone().sub(focusPos).normalize();
+      const right = new THREE.Vector3().crossVectors(fwd, UP).normalize();
+      focusTgt.copy(L).addScaledVector(right, innerWidth > 900 ? 3.8 : 0).add(new THREE.Vector3(0, -0.8, 0));
+      gsap.to(F, { v: 1, duration: state.reduce ? 0 : 1.3, ease: 'power3.inOut', overwrite: true });
+    },
+    unfocus() { gsap.to(F, { v: 0, duration: state.reduce ? 0 : 1.1, ease: 'power3.inOut', overwrite: true }); },
+    openB(cb) {
+      detectCb = cb; detected = false;
+      bAnim.prog = Math.max(bAnim.prog, bBase);
+      const d = state.reduce ? 0 : 1;
+      gsap.to(bAnim, { prog: 1, duration: 0.7 * d, ease: 'power2.out', overwrite: true, onComplete: () => {
+        gsap.to(bAnim, { glow: 1.7, duration: 0.9 * d, ease: 'power2.out' });
+        if (state.reduce) setTimeout(detect, 400);
+      } });
+      clearTimeout(fallbackTimer); fallbackTimer = setTimeout(detect, 11000);
+    },
+    closeB() {
+      gsap.killTweensOf(bAnim); gsap.killTweensOf(birdState);
+      bAnim.prog = 0; bAnim.glow = 0; detected = false; clearTimeout(fallbackTimer);
+      bird.visible = false; birdState.active = false;
+      watchL.el.innerHTML = 'Watch Elf<small>routine every 30 min</small>';
+    },
+    approve(cb) {
+      const done = () => {
+        token.visible = false;
+        helperL.el.innerHTML = `Helper Elf<small>${LOCK} signed in, password hidden from elf</small>`;
+        lightRibbonMat.opacity = 0.4;
+        cb();
+      };
+      if (state.reduce) { ap.pad = 0.45; ap.p = 1; ap.tablet = 2.2; done(); return; }
+      apTl = gsap.timeline({ onComplete: done });
+      apTl.to(ap, { pad: 1.8, duration: 0.5, ease: 'power2.out' })
+        .add(() => { token.visible = true; })
+        .to(ap, { p: 1, duration: 2.2, ease: 'power2.inOut' })
+        .to(ap, { tablet: 2.2, duration: 0.3, ease: 'power2.out' })
+        .to(ap, { pad: 0.45, duration: 0.8, ease: 'power2.out' }, '<');
+    },
+    resetApprove() {
+      if (apTl) apTl.kill(); apTl = null;
+      ap.pad = 0; ap.p = 0; ap.tablet = 0.35; token.visible = false; lightRibbonMat.opacity = 0.9;
+      helperL.el.innerHTML = 'Helper Elf<small>waiting for your approval</small>';
+    },
+    setFlags(doneCount) {
+      flags.forEach((f, i) => {
+        const st = i < doneCount ? 'done' : i === doneCount ? 'next' : 'todo';
+        f.fm.color.copy(st === 'done' ? P.pine : st === 'next' ? P.lantern : P.shadow);
+        f.L.el.dataset.state = st;
+      });
+    }
+  };
+
+  /* opening: from the snowy sky down to the map as the lanterns light */
+  function runIntro() {
+    if (state.reduce) {
+      intro.e = 1; progObjs.bayview.lit = progObjs.hilltop.lit = 1;
+      $('#labels').classList.add('is-in'); $('#heroPlate').classList.add('is-in');
+      return;
+    }
+    gsap.to(intro, { e: 1, duration: 3.4, ease: 'power2.inOut' });
+    gsap.to(progObjs.bayview, { lit: 1, duration: 0.8, delay: 1.1, ease: 'power2.out' });
+    gsap.to(progObjs.hilltop, { lit: 1, duration: 0.8, delay: 1.6, ease: 'power2.out' });
+    setTimeout(() => $('#labels').classList.add('is-in'), 2300);
+    setTimeout(() => $('#heroPlate').classList.add('is-in'), 2600);
+  }
+
+  /* frame loop */
+  const clock = new THREE.Clock();
+  let elapsed = 0, bBase = 0;
+  const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), birdEnd = new THREE.Vector3(), birdCtrl = new THREE.Vector3();
+  function tick() {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const R = state.reduce;
+    if (!R) elapsed += dt;
+    const t = elapsed;
+
+    // camera along the route
+    const u = scrollParam() / (STEPS.length - 1);
+    posCurve.getPoint(u, pathPos); tgtCurve.getPoint(u, pathTgt);
+    desPos.lerpVectors(INTRO_POS, pathPos, intro.e); desTgt.lerpVectors(INTRO_TGT, pathTgt, intro.e);
+    if (F.v > 0) { desPos.lerp(focusPos, F.v); desTgt.lerp(focusTgt, F.v); }
+    pointer.sx += (pointer.x - pointer.sx) * 0.05; pointer.sy += (pointer.y - pointer.sy) * 0.05;
+    if (!R) { desPos.x += pointer.sx * 1.2; desPos.y += pointer.sy * 0.8; }
+    const k = R ? 1 : 1 - Math.exp(-dt * 4.5);
+    camPos.lerp(desPos, k); camTgt.lerp(desTgt, k);
+    camera.position.copy(camPos); camera.lookAt(camTgt);
+    sky.position.copy(camera.position);
+
+    // snow
+    if (!R) { wind += (windT - wind) * 0.02; stepSnow(farSnow, dt, t); stepSnow(nearSnow, dt, t); }
+
+    // hover
+    const h = pick();
+    if (h !== hovered) {
+      if (hovered) progObjs[hovered].L.wrap.classList.remove('is-hover');
+      hovered = h;
+      if (hovered) progObjs[hovered].L.wrap.classList.add('is-hover');
+      canvas.style.cursor = hovered ? 'pointer' : '';
+    }
+
+    // lanterns
+    bBase = 0.78 * (1 - Math.exp(-t / 6));
+    for (const id in progObjs) {
+      const o = progObjs[id];
+      o.hover += ((hovered === id || state.panelId === id ? 1 : 0) - o.hover) * (R ? 1 : 0.15);
+      const glow = id === 'bayview-b' ? bAnim.glow : o.glow * o.lit;
+      o.paperMat.emissiveIntensity = glow + o.hover * (id === 'harbor' ? 0.5 : 1.1);
+      if (o.light) o.light.intensity = glow * 38 + o.hover * 18;
+      if (!R && glow > 0.2) { o.hang.rotation.z = Math.sin(t * 1.3 + o.seed) * 0.07; o.hang.position.y = 6.85 + Math.sin(t * 1.7 + o.seed) * 0.07; }
+    }
+    if (R) { pulse.scale.setScalar(2); pulseMat.opacity = 0.35; }
+    else { const ph = (t % 2.4) / 2.4; pulse.scale.setScalar(1 + ph * 2.4); pulseMat.opacity = 0.55 * (1 - ph); }
+    const ringP = state.bOpen ? Math.max(bAnim.prog, bBase) : bBase;
+    fillGeo.setDrawRange(0, Math.floor(ringP * 64) * 6);
+
+    // scout and the trail
+    const su = R ? 0.66 : (t / 30) % 1;
+    scoutCurve.getPointAt(su, tmpA); scoutCurve.getPointAt((su + 0.004) % 1, tmpB);
+    scout.position.copy(tmpA); if (!R) scout.position.y += Math.abs(Math.sin(t * 9)) * 0.08;
+    scout.lookAt(tmpB.x, scout.position.y, tmpB.z);
+    trailGeo.setDrawRange(0, Math.floor((R ? 1 : su) * TRAIL_SEG) * 24);
+    if (!R) helper.rotation.y += Math.sin(t * 0.8) * 0.0015;
+
+    // watch tower beam
+    lampMat.emissiveIntensity = 1.4 * intro.e;
+    beamMat.opacity = 0.75 * intro.e;
+    if (R) beamAngle = state.bOpen ? aB : aBay;
+    else beamAngle += dt * (Math.PI * 2 / 9);
+    beamPivot.rotation.y = beamAngle;
+    const diff = Math.atan2(Math.sin(beamAngle - aB), Math.cos(beamAngle - aB));
+    if (!R && state.bOpen && !detected && bAnim.glow > 1 && prevDiff < 0 && diff >= 0 && Math.abs(diff) < 0.5) detect();
+    prevDiff = diff;
+
+    // paper bird to the phone corner
+    if (birdState.active) {
+      tmpA.set(0.8, -0.75, 0.5).unproject(camera).sub(camera.position).normalize();
+      birdEnd.copy(camera.position).addScaledVector(tmpA, 7);
+      birdCtrl.copy(lampWorld).lerp(birdEnd, 0.5); birdCtrl.y += 10;
+      const p = birdState.p, a = (1 - p) * (1 - p), b = 2 * (1 - p) * p, c = p * p;
+      tmpB.copy(bird.position);
+      bird.position.set(lampWorld.x * a + birdCtrl.x * b + birdEnd.x * c, lampWorld.y * a + birdCtrl.y * b + birdEnd.y * c, lampWorld.z * a + birdCtrl.z * b + birdEnd.z * c);
+      if (p > 0.01) bird.lookAt(bird.position.clone().add(bird.position.clone().sub(tmpB)));
+      wl.rotation.z = Math.sin(t * 16) * 0.6; wr.rotation.z = -Math.sin(t * 16) * 0.6;
+    }
+
+    // vault token
+    padMat.emissiveIntensity = ap.pad;
+    tabletMat.emissiveIntensity = ap.tablet;
+    lightRibbon.geometry.setDrawRange(0, Math.floor(ap.p * 120) * 36);
+    if (token.visible) { tokCurve.getPoint(ap.p, token.position); token.rotation.y = t * 3; }
+
+    // disclosure slips
+    const showSlips = state.step === 3;
+    slips.forEach((m, i) => {
+      m.visible = showSlips;
+      if (!showSlips) return;
+      const f = R ? 0.3 + i * 0.25 : ((t * 0.09 + i / 3) % 1);
+      const uu = tHome + (tBay - tHome) * f;
+      ribbonCurve.getPointAt(uu, m.position); m.position.y += 1.1 + (R ? 0 : Math.sin(t * 2 + i) * 0.1);
+      m.rotation.y = R ? 0.4 : t * 0.8 + i;
+    });
+
+    // sleigh on the pickup step
+    const sp = R ? (state.step === 6 ? 1 : 0) : sleighST.p;
+    sleigh.visible = sp > 0.01;
+    if (sleigh.visible) {
+      const q = Math.min(sp, 0.999);
+      sleighCurve.getPointAt(q, sleigh.position); sleighCurve.getPointAt(Math.min(q + 0.01, 1), tmpB);
+      if (!R) sleigh.position.y += Math.sin(t * 2) * 0.2;
+      sleigh.lookAt(tmpB);
+    }
+
+    renderer.render(scene, camera);
+    labelRenderer.render(scene, camera);
+  }
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight);
+    measure();
+  });
+  document.addEventListener('visibilitychange', () => { renderer.setAnimationLoop(document.hidden ? null : tick); if (!document.hidden) clock.getDelta(); });
+  renderer.setAnimationLoop(tick);
+  api.runIntro = runIntro;
+  return api;
+}
+
+/* ---------- boot ---------- */
+measure();
+applyReduce();
+world = buildWorld($('#scene'));
+if (!world) { root.classList.add('no-gl'); $('#heroPlate').classList.add('is-in'); }
+setStep(Math.min(STEPS.length - 1, Math.round(scrollParam())));
+refreshProgramUI();
+setTimeline();
+if (world) world.runIntro();
+addEventListener('load', () => { measure(); ScrollTrigger.refresh(); });
+</script>
+</body>
+</html>
