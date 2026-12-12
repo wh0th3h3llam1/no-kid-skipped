@@ -13,6 +13,15 @@
   --ok: var(--holly); --warn: #7a4f00; --bad: var(--red-ink);
   --line: rgb(23 19 15 / 0.16); --line-strong: var(--ink);
   --shadow: 0 22px 48px -18px rgb(4 8 12 / 0.7);
+  /* Cult UI texture: fine nested rims that make paper and buttons feel like objects */
+  --rim-light: rgb(255 253 248 / 0.75); --rim-dark: rgb(23 19 15 / 0.1);
+  --texture: inset 0 0 0 1px var(--rim-light), inset 0 0 0 2px var(--rim-dark), inset 0 0 0 3px var(--rim-light), inset 0 0 0 4px var(--rim-dark);
+  --paper-fill: linear-gradient(var(--snow), var(--paper) 38%);
+  --btn-rim: inset 0 0 0 1px rgb(23 19 15 / 0.22), inset 0 1.5px 0 1px rgb(255 253 248 / 0.9), 0 1px 2px rgb(23 19 15 / 0.18);
+  --btn-fill: linear-gradient(var(--snow), var(--paper-2)); --btn-fill-hover: linear-gradient(var(--paper), var(--paper-2));
+  --red-fill: linear-gradient(#c2323c, #941b25); --red-fill-hover: linear-gradient(#b02a34, #7f151e);
+  --red-rim: inset 0 0 0 1px #6f1119, inset 0 1.5px 0 1px rgb(255 214 206 / 0.42), 0 2px 5px rgb(23 19 15 / 0.3);
+  --night-fill: linear-gradient(#1b2b3d, #121d2a); --night-rim: inset 0 0 0 1px rgb(201 210 220 / 0.2), inset 0 1.5px 0 1px rgb(201 210 220 / 0.1);
   --f-display: "Gloock", "Iowan Old Style", Georgia, serif;
   --f-body: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, monospace;

@@ -470,7 +470,7 @@ export function pickupCalendar(programId: string, hid = HID): string | null {
   const d = new Date(); const year = d.getFullYear() + (mon < d.getMonth() ? 1 : 0); const two = (n: number | string) => String(n).padStart(2, '0');
   const at = (h: number) => `${year}${two(mon + 1)}${two(m[2])}T${two(h)}0000`; const esc = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, ' ');
   // times without a zone are read as local time, which is where the pickup is
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//No Kid Skipped//EN', 'BEGIN:VEVENT', `UID:${a.id}@nks`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//WishRelay//EN', 'BEGIN:VEVENT', `UID:${a.id}@nks`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,
     `DTSTART:${at(h24(m[3], m[4] || m[6]))}`, `DTEND:${at(h24(m[5], m[6]))}`, `SUMMARY:${esc(`Pick up gifts: ${progName(programId, hid)}`)}`, `LOCATION:${esc(m[7])}`,
     `DESCRIPTION:${esc(`Bring: ${a.docsNeeded.join(', ') || 'nothing listed'}`)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }

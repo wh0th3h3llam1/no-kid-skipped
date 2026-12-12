@@ -9,7 +9,7 @@ export function stripeMode(): StripeMode { const k = process.env.STRIPE_SECRET_K
 let client: Stripe | null = null;
 function stripe(): Stripe | null {
   if (stripeMode() === 'unconfigured') return null;
-  if (!client) client = new Stripe(process.env.STRIPE_SECRET_KEY as string, { timeout: 20_000, maxNetworkRetries: 1, appInfo: { name: 'No Kid Skipped' } });
+  if (!client) client = new Stripe(process.env.STRIPE_SECRET_KEY as string, { timeout: 20_000, maxNetworkRetries: 1, appInfo: { name: 'WishRelay' } });
   return client;
 }
 const clean = (e: unknown) => String((e as Error)?.message || e).replace(/sk_(test|live)_[A-Za-z0-9]+/g, 'sk_***').slice(0, 200);

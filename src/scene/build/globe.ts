@@ -298,7 +298,7 @@ export function createGlobe(renderer, reducedAtStart) {
       camPos.lerp(want, k); look.lerp(tgt, k); camera.position.copy(camPos); camera.lookAt(look);
       const wide = width >= 980; const wx = !wide ? 0 : focus ? 0.16 : mode === 'landing' ? (RIGHT_PLATE.has(step) ? 0.17 : -0.17) : -0.085;
       view = first || still ? wx : view + (wx - view) * (1 - Math.exp(-dt * 4)); first = false;
-      camera.fov = 32; camera.setViewOffset(width, height, view * width, 0, width, height);
+      camera.fov = 32; camera.setViewOffset(width, height, view * width, !wide && mode === 'landing' && step === 'hero' ? height * 0.22 : 0, width, height);
 
       /* elves */
       const home = houses.get('bayview')?.h ?? [...houses.values()][0]?.h;

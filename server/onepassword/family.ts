@@ -18,7 +18,7 @@ export const opConfigured = () => Boolean(process.env.OP_SERVICE_ACCOUNT_TOKEN);
 export const opError = (e: unknown) => String((e as Error)?.message || e).replace(/ops_[A-Za-z0-9_-]+/g, 'ops_***').slice(0, 200);
 export function opClient(): Promise<Client> {
   if (!client) {
-    client = import('@1password/sdk').then((m) => m.createClient({ auth: process.env.OP_SERVICE_ACCOUNT_TOKEN!, integrationName: 'No Kid Skipped', integrationVersion: '1.1.0' }));
+    client = import('@1password/sdk').then((m) => m.createClient({ auth: process.env.OP_SERVICE_ACCOUNT_TOKEN!, integrationName: 'WishRelay', integrationVersion: '1.1.0' }));
     client.catch(() => { client = null; });
   }
   return client;

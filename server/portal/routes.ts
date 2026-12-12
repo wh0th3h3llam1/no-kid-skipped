@@ -26,7 +26,7 @@ input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px s
 button{margin-top:20px;background:var(--brand);color:#fff;border:0;padding:12px 18px;font:600 16px system-ui,sans-serif;border-radius:4px;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f0b400;outline-offset:2px}
 fieldset{border:1px solid var(--line);margin-top:18px;padding:12px 14px}legend{font:600 15px system-ui,sans-serif;padding:0 6px}
-</style></head><body><div class="demo" role="note">Demo site: Bayview Holiday Toy Portal is fictional, built for the No Kid Skipped demo. Use synthetic data only.</div>
+</style></head><body><div class="demo" role="note">Demo site: Bayview Holiday Toy Portal is fictional, built for the WishRelay demo. Use synthetic data only.</div>
 <header>Bayview Holiday Toy Portal</header><main>${inner}</main></body></html>`;
 
 const sess = (c: Context) => { const id = getCookie(c, 'portal_sid'); return id ? sessions.get(id) ?? null : null; };
@@ -95,7 +95,7 @@ portalRoutes.post('/apply', async (c) => {
   const s = sess(c); if (!s || s.stage !== 'in') return c.redirect('/portal/login');
   const f = await c.req.parseBody();
   const programId = programOf(f.program); const confirmation = F.portalSubmitted(programId);
-  if (!confirmation) return c.html(page('Approval needed', `<h1>The parent has not approved this</h1><p class="err" role="alert">Nothing was submitted.</p><p>The parent approves it in No Kid Skipped first.</p>`), 403);
+  if (!confirmation) return c.html(page('Approval needed', `<h1>The parent has not approved this</h1><p class="err" role="alert">Nothing was submitted.</p><p>The parent approves it in WishRelay first.</p>`), 403);
   // Identity values are never stored: only whether they were provided.
   portalSubmissions.push({ programId, confirmation, at: new Date().toISOString(), zip: String(f.zip || '').slice(0, 5), householdSize: String(f.household_size || '').slice(0, 3),
     ageBands: String(f.age_bands || '').split(/[,;]/).map((x) => x.trim()).filter(Boolean).slice(0, 6), identityProvided: Boolean(f.name && f.address) });

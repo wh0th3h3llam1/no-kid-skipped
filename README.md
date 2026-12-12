@@ -1,4 +1,6 @@
-# No Kid Skipped
+# WishRelay
+
+**One wish. Many helping hands.**
 
 Five Grok Bot elves find, match, apply, follow up and find second chances for holiday toy programs. 1Password keeps every password, document and personal story out of the elves' hands. Donors make up any shortfall by buying a child's wish.
 

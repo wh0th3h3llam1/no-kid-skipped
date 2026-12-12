@@ -30,7 +30,7 @@ export function Privacy() {
     await act('Export', async () => {
       const data = await api.exportData();
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-      const a = document.createElement('a'); a.href = url; a.download = 'no-kid-skipped-export.json'; a.click(); URL.revokeObjectURL(url);
+      const a = document.createElement('a'); a.href = url; a.download = 'wishrelay-export.json'; a.click(); URL.revokeObjectURL(url);
     });
   };
 

@@ -10,7 +10,7 @@ import { ELVES, ELF_NAMES, type ElfId } from '../../shared/types';
 const sessions = new Set<string>();
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
 const page = (title: string, inner: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} · No Kid Skipped elf inbox</title><link rel="icon" href="data:,">
+<title>${esc(title)} · WishRelay elf inbox</title><link rel="icon" href="data:,">
 <style>:root{--paper:#efe6d4;--ink:#24180f;--line:rgb(36 24 15/.25);--red:#8f2620;--holly:#2e5a3a}
 html,body{overflow-x:clip}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main{max-width:720px;margin:40px auto;padding:28px;border:1px solid var(--ink);border-radius:14px;background:#fbfaf6}

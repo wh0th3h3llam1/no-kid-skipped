@@ -7,6 +7,7 @@ import type { Application, Approval, PickupChoice, ProgramRecord, Snapshot } fro
 import { ELF_NAMES } from '../../shared/types';
 import { appLabel, approvalLabel, day, programName, statusLabel, time, verdictLabel, verdictTone } from '../ui/format';
 import { Icon } from '../ui/Icon';
+import { BorderBeamCard } from '../cult';
 
 export async function act(label: string, f: () => Promise<unknown>) {
   try { await f(); return true; } catch (e) { toast.error(`${label} didn't work`, { description: e instanceof Error ? e.message : String(e) }); return false; }
@@ -59,7 +60,7 @@ function SubmitCard({ a, s }: { a: Approval; s: Snapshot }) {
   const decide = async (d: 'approved' | 'denied') => { setBusy(true); await act('Approval', () => api.resolveApproval(a.id, d)); setBusy(false); };
   const ready = fill?.state === 'ready';
   return (
-    <div className="approval submit-card">
+    <BorderBeamCard className="approval submit-card">
       <div className="approval-head"><Icon name="upload" /><div><strong>{programName(s, a.programId)} is ready to send</strong><p className="small">Form Elf filled it in and stopped. Nothing has been sent.</p></div></div>
       {ready && !broken && <a href={`/api/applications/${a.programId}/preview`} target="_blank" rel="noreferrer" className="form-shot"><img src={`/api/applications/${a.programId}/preview?t=${encodeURIComponent(app!.updatedAt)}`} alt="The filled-in application form" onError={() => setBroken(true)} /><span className="small">Open full size</span></a>}
       {ready && <p className="small">{fill.fields.length} boxes filled. Personal details came from {fill.source === '1password' ? '1Password' : 'placeholder data, because 1Password is not connected yet'}.</p>}
@@ -68,7 +69,7 @@ function SubmitCard({ a, s }: { a: Approval; s: Snapshot }) {
         <button className="btn btn-red" disabled={busy || !ready} onClick={() => decide('approved')}>Approve and submit</button>
         <button className="btn btn-ghost" disabled={busy} onClick={() => decide('denied')}>Don't send</button>
       </div>
-    </div>
+    </BorderBeamCard>
   );
 }
 

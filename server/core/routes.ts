@@ -126,7 +126,7 @@ coreRoutes.post('/api/summary/refresh', async (c) => c.json(await F.refreshSumma
 coreRoutes.get('/api/privacy/elf-profile', (c) => c.json(F.profile()));
 
 coreRoutes.get('/api/privacy/export', (c) => {
-  c.header('content-disposition', 'attachment; filename="no-kid-skipped-export.json"');
+  c.header('content-disposition', 'attachment; filename="wishrelay-export.json"');
   return c.json({ exportedAt: new Date().toISOString(), note: 'Passwords, documents, IDs and your story live only in 1Password and are not in this export.', rows: repo.dump(F.HID) });
 });
 coreRoutes.post('/api/privacy/delete', (c) => { F.seed(F.HID, { blank: true }); repo.put('household', F.HID, 'main', { ...F.household(), onboarded: false }); return c.body(null, 204); });

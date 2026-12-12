@@ -196,7 +196,7 @@ label.radio input, label.check input { width: auto; min-height: 0; accent-color:
 .lane .card p { margin: var(--s1) 0 0; }
 .count { margin-left: auto; font-weight: 400; color: var(--ink-3); }
 .kid-list { list-style: none; padding: 0; margin: var(--s4) 0; }
-.code { background: var(--ink); color: var(--paper); padding: var(--s4); border-radius: var(--radius-sm); overflow: auto; font: 0.85rem/1.5 var(--f-mono); }
+.code { background: var(--night-2); color: var(--paper); padding: var(--s4); border-radius: var(--radius-sm); overflow: auto; font: 0.85rem/1.5 var(--f-mono); }
 .stepper { list-style: none; display: flex; gap: var(--s2); padding: 0; margin: 0 auto var(--s5); max-width: 40rem; flex-wrap: wrap; counter-reset: s; }
 .stepper li { counter-increment: s; font-size: 0.88rem; padding: var(--s2) var(--s3); border-radius: 999px; background: var(--paper-2); color: var(--ink-2); }
 .stepper li::before { content: counter(s) ". "; }
@@ -283,7 +283,7 @@ label.radio input, label.check input { width: auto; min-height: 0; accent-color:
 .topbar .chip { background: var(--candle); color: var(--ink); }
 .topbar .live.on { color: var(--snow-dim); } .topbar .live.off { color: var(--candle); }
 .on-night { background: none; box-shadow: none; padding: 0; color: var(--paper); }
-.on-night h1 { font-size: clamp(2.8rem, 5.6vw, 5.4rem); line-height: 1; margin-bottom: var(--s5); }
+.on-night h1 { font-size: clamp(2.5rem, 4.9vw, 5rem); line-height: 1; margin-bottom: var(--s5); }
 .on-night .lede, .on-night .small { color: var(--snow-dim); }
 .on-night .row { margin: var(--s5) 0; }
 .on-night .btn-ghost { color: var(--paper); border-color: var(--snow-dim); }
@@ -299,3 +299,37 @@ label.radio input, label.check input { width: auto; min-height: 0; accent-color:
 .guard .verdict { font-family: var(--f-body); letter-spacing: 0; }
 .guard p { margin: var(--s1) 0 0; }
 .guard.g-blocked { background: var(--red-ink); color: var(--snow); } .g-blocked .small { color: var(--paper); } .g-blocked .verdict { background: var(--snow); color: var(--red-ink); }
+
+/* ---------- Cult UI, adapted (MIT, see src/cult/index.tsx) ---------- */
+/* Texture Card: paper surfaces get nested rims and a soft fill */
+.plate:not(.on-night), .elf-rail, .feed-dock, .page:not(.gate), .demo-body { background: var(--paper-fill); box-shadow: var(--texture), var(--shadow); border: 0; }
+.approval:not(.a-approved):not(.a-denied), .pickup-card, .page .card, .guard:not(.g-blocked) { box-shadow: var(--texture); border-color: var(--line); }
+/* Texture Button: a lit top edge, a dark rim, and it presses in */
+.btn { border: 0; border-radius: 12px; background: var(--btn-fill); box-shadow: var(--btn-rim); transition: transform 160ms var(--ease-out), filter 160ms ease; }
+.btn-sm { border-radius: 10px; }
+.btn-dark, .btn-red { background: var(--red-fill); color: var(--snow); box-shadow: var(--red-rim); }
+.btn:not(:disabled):active { transform: translateY(1px) scale(0.985); filter: brightness(0.95); }
+.on-night .btn-ghost, .topbar .chip-btn, .demo-toggle { background: var(--night-fill); color: var(--paper); box-shadow: var(--night-rim); border: 0; }
+.topbar { background: var(--night-fill); box-shadow: var(--night-rim), var(--shadow); border: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover { transform: none; background: var(--btn-fill-hover); }
+  .btn-dark:not(:disabled):hover, .btn-red:not(:disabled):hover { background: var(--red-fill-hover); }
+  .on-night .btn-ghost:not(:disabled):hover, .topbar .chip-btn:hover { background: var(--night-fill); filter: brightness(1.25); }
+}
+/* Direction Aware Tabs: one bubble slides between the pages */
+.nav-link { position: relative; }
+.nav-link > span { position: relative; z-index: 1; }
+.topbar .nav-link.is-active { background: none; }
+.nav-link > .nav-bubble { position: absolute; z-index: 0; inset: 0; border-radius: 999px; background: var(--btn-fill); box-shadow: var(--btn-rim); }
+/* Text Animate */
+.ta-word { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0 0.08em 0.14em; margin: 0 -0.08em -0.14em; }
+.ta-line { display: block; }
+.ta-inner { display: inline-block; }
+/* Border Beam Card */
+@property --beam { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.beam-card { position: relative; }
+.beam-card::after { content: ""; position: absolute; inset: -2px; border-radius: calc(var(--radius-sm) + 2px); padding: 3px; pointer-events: none;
+  background: conic-gradient(from var(--beam), transparent 0 58%, var(--candle) 82%, var(--cranberry) 94%, transparent);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: beam 4.5s linear infinite; }
+@keyframes beam { to { --beam: 360deg; } }
+html[data-motion="reduced"] .beam-card::after { animation: none !important; background: var(--candle); }

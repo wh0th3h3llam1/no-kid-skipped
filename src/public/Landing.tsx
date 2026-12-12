@@ -3,6 +3,7 @@ import { WorkshopScene } from '../ui/SceneSlot';
 import { PublicHeader } from '../ui/Chrome';
 import { useStepTriggers } from '../ui/smooth';
 import { Icon } from '../ui/Icon';
+import { TextAnimate } from '../cult';
 
 export function Landing() {
   useStepTriggers([]);
@@ -14,8 +15,8 @@ export function Landing() {
       <main id="main" className="story">
         <section className="stop stop-hero" data-step="hero">
           <div className="plate plate-hero on-night">
-            <h1>No kid skipped this year.</h1>
-            <p className="lede">Five elves find holiday toy programs. You approve every step.</p>
+            <TextAnimate lines={['One wish.', 'Many helping hands.']} />
+            <p className="lede">WishRelay passes your wish along: five elves find toy programs and fill in the forms. You approve every step.</p>
             <div className="row"><Link className="btn btn-dark" to="/start">Get help</Link><a className="btn btn-ghost" href="#private">See what stays private</a></div>
             <p className="small">Demo data: a synthetic family in ZIP 94103.</p>
           </div>
@@ -33,8 +34,8 @@ export function Landing() {
           </div>
         </section>
         <footer className="foot">
-          <p>No Kid Skipped. Built with Grok Bot, the xAI API, 1Password for Agents and 1Password Environments. Programs and families shown are demo data.</p>
-          <p className="small">The snow globe is procedural geometry, no third-party models. Elf status orbs: thinking-orbs (MIT). Chat list pattern adapted from Magic UI Animated List (MIT).</p>
+          <p>WishRelay. Built with Grok Bot, the xAI API, 1Password for Agents and 1Password Environments. Programs and families shown are demo data.</p>
+          <p className="small">The snow globe is procedural geometry, no third-party models. Elf status orbs: thinking-orbs (MIT). Chat list pattern adapted from Magic UI Animated List (MIT). Interface details adapted from Cult UI (MIT).</p>
         </footer>
       </main>
     </div>
