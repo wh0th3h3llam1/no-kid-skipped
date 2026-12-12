@@ -14,7 +14,8 @@
     "secrets:init": "node scripts/gen-local-secrets.mjs",
     "leakcheck": "node scripts/leakcheck.mjs",
     "demo:reset": "node scripts/demo-reset.mjs",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "start:sa": "op run --env-file .env.op -- env OP_RUN_ACTIVE=1 npm start"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.7",
