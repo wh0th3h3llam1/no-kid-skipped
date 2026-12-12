@@ -23,7 +23,7 @@ export function DemoControls() {
           </div>
           <div className="demo-grid">
             <button className="btn btn-sm btn-red" aria-pressed={late} onClick={() => run('Late signup', () => api.admin.late(!late))}>{late ? 'Close Bayview Late Signup' : 'Open Bayview Late Signup'}</button>
-            <button className="btn btn-sm" onClick={() => pushCue({ kind: 'shake' })}>Shake the workshop</button>
+            <button className="btn btn-sm" onClick={() => pushCue({ kind: 'shake' })}>Shake the globe</button>
             <button className="btn btn-sm btn-ghost" onClick={() => { if (confirm('Reset the demo household and all events?')) run('Reset', () => api.admin.reset()); }}>Reset demo</button>
           </div>
         </div>

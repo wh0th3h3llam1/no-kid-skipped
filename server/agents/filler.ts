@@ -2,6 +2,7 @@
 // Submitting is a separate function that only runs after the parent's approval, and the portal checks that approval again itself.
 // It can only open this app's own demo portal, so family details never go to another site.
 import type { Browser, Page } from 'playwright';
+import { excessive } from './guardian';
 import { familyDetails, portalLogin, type Source } from '../onepassword/family';
 
 const base = () => `http://localhost:${process.env.PORT || 8787}`;
@@ -21,7 +22,7 @@ async function open(): Promise<Page> {
 
 export async function fillForm(programId: string, facts: { zip: string; householdSize: number; ageBands: string[] }): Promise<{ fields: string[]; source: Source }> {
   await closeForm(programId);
-  const [{ details, source }, login] = [await familyDetails(), await portalLogin()];
+  const login = await portalLogin();
   const p = await open(); pages.set(programId, p);
   try {
     await p.goto(`${base()}/portal/login`);
@@ -30,6 +31,10 @@ export async function fillForm(programId: string, facts: { zip: string; househol
     for (let attempt = 0; attempt < 2 && p.url().includes('/portal/otp'); attempt++) { await p.fill('#code', await login.otp()); await p.click('button[type=submit]'); }
     if (p.url().includes('/portal/otp')) throw new Error('The portal refused the one-time code');
     await p.goto(`${base()}/portal/apply?program=${encodeURIComponent(programId)}`);
+    // Privacy Guardian reads the live form before any family detail leaves 1Password.
+    const tooMuch = excessive(await p.locator('#application-form label, #application-form legend').allTextContents());
+    if (tooMuch.length) throw new Error(`Privacy Guardian stopped this form. It asks for ${tooMuch.join(', ')}`);
+    const { details, source } = await familyDetails();
     const plan: [string, string, string][] = [
       ['ZIP code', '#zip', facts.zip], ['Household size', '#hh', String(facts.householdSize)], ['Children’s age bands', '#ages', facts.ageBands.join(', ')],
       ['Parent full name', '#name', details.name], ['Home address', '#addr', details.address], ['Phone', '#tel', details.phone], ['Explain your need', '#need', details.need],

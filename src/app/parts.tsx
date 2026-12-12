@@ -14,8 +14,23 @@ export async function act(label: string, f: () => Promise<unknown>) {
 
 export function Verdict({ s, id }: { s: Snapshot; id: string }) {
   const v = s.verdicts[id];
+  if (s.programs.find((x) => x.id === id)?.guard?.level === 'blocked') return <span className="verdict v-bad">Stopped</span>;
   if (!v) { const p = s.programs.find((x) => x.id === id); return <span className="verdict v-muted">{p ? statusLabel[p.status] : 'Unsorted'}</span>; }
   return <span className={`verdict v-${verdictTone[v.verdict]}`}>{verdictLabel[v.verdict]}</span>;
+}
+
+const GUARD = { known: ['v-ok', 'Address recognized'], unverified: ['v-warn', 'Not verified'], blocked: ['v-bad', 'Stopped'] } as const;
+/** What the Privacy Guardian thinks of who is asking, and of what they ask for. */
+export function GuardNote({ p }: { p: ProgramRecord }) {
+  const g = p.guard; if (!g) return null; const [cls, label] = GUARD[g.level];
+  return (
+    <section className={`guard g-${g.level}`} aria-label="Privacy Guardian">
+      <h3><Icon name={g.level === 'blocked' ? 'alert' : 'lock'} size={18} /> Privacy Guardian <span className={`verdict ${cls}`}>{label}</span></h3>
+      {g.reasons.map((r) => <p key={r}>{r}</p>)}
+      {g.level === 'blocked' && <p><strong>Nothing was shared, and Form Elf won't open this form.</strong></p>}
+      {p.required_docs.length > 0 && <p className="small">Asks for: {p.required_docs.join(', ')}</p>}
+    </section>
+  );
 }
 
 export function SimTag({ on }: { on?: boolean }) { return on ? <span className="tag tag-sim">Simulated</span> : null; }

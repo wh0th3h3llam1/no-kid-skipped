@@ -1,4 +1,4 @@
-// The parent's home: the 3D sorting workshop behind a scroll story of live plates.
+// The parent's home: the 3D snow globe behind a scroll story of live plates.
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useWorld } from '../state/world';
@@ -24,7 +24,7 @@ export function Workshop() {
   const scouting = s.elves.scout?.state === 'searching';
   const missing = s.documents.filter((d) => !d.itemTitle);
   const bay = s.programs.find((p) => p.id === 'bayview') ?? s.programs.find((p) => s.verdicts[p.id]?.verdict === 'eligible');
-  const eligibleNoApp = s.programs.filter((p) => s.verdicts[p.id]?.verdict === 'eligible' && p.status === 'open' && !s.applications.some((a) => a.programId === p.id));
+  const eligibleNoApp = s.programs.filter((p) => s.verdicts[p.id]?.verdict === 'eligible' && p.status === 'open' && p.guard?.level !== 'blocked' && !s.applications.some((a) => a.programId === p.id));
   const fu = s.elves.followup;
   const checked = s.programs.filter((p) => s.checks[p.id]);
 
@@ -50,7 +50,7 @@ export function Workshop() {
         <section className="stop" data-step="find" id="find">
           <div className="plate">
             <h2>{s.programs.length ? `Scout found ${s.programs.length} program${s.programs.length === 1 ? '' : 's'}` : 'Scout is looking'}</h2>
-            <p>Read from official pages. Every rule comes with its quote. Pick one to see it on the belt.</p>
+            <p>Read from official pages. Every rule comes with its quote. Pick one to see its house.</p>
             <ProgramList s={s} />
           </div>
         </section>
@@ -95,6 +95,7 @@ export function Workshop() {
               <div><h3 className="h-sm"><Icon name="lock" size={16} /> Stays in 1Password</h3>
                 <ul className="plain struck"><li>Name, address and phone</li><li>Documents and ID numbers</li><li>Your family story</li></ul></div>
             </div>
+            {s.programs.length > 0 && <p className="bring"><Icon name="lock" size={16} /> Privacy Guardian checked {s.programs.length} program{s.programs.length === 1 ? '' : 's'}. {s.programs.filter((p) => p.guard?.level === 'blocked').length || 'None'} stopped for asking too much or looking unsafe.</p>}
             {s.documents.length > 0 && <p className="bring"><Icon name="doc" size={16} /> {missing.length ? `Still needed: ${missing.map((d) => d.requirement).join(', ')}.` : 'Every document is matched.'} <Link to="/app/documents">See documents</Link></p>}
             <button className="linklike" onClick={() => setFocus({ kind: 'drawer' })}>See the locked drawer</button>
           </div>

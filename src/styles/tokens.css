@@ -1,17 +1,20 @@
-/* Hallmark · v2.0.0 · theme: custom "Workshop" (kraft paper, wood, ribbon, steel-green safe) · signature: the sorting machine
-   critique: one authored 3D moment per screen; DOM over scene uses solid paper plates, never glass.
-   Owner: lead. Agents use these tokens; no literal colours or font-families outside this file. */
+/* Snow Globe design system. Night sky outside, warm snow-paper to read on, one candle, one cranberry ribbon.
+   Cranberry = the action. Candle = look here. Pine = done and safe. Everything else stays quiet.
+   No literal colours or font families outside this file. */
 :root {
-  --paper: #efe6d4; --paper-2: #e4d7bd; --plaster: #e9dfcb; --kraft: #c79f6a;
-  --wood: #8a5a36; --wood-2: #94633d; --wood-3: #7d5130; --wood-4: #9d6e45;
-  --ink: #24180f; --ink-2: #4a3a2c; --ink-3: #6b5846;
-  --red: #b8322a; --red-ink: #8f2620; --holly: #2e5a3a; --steel: #3d5a4c; --brass: #b3893f;
-  --grey: #9a9286; --skin: #e9c7a1; --snow: #fbfaf6; --sky: #dfe6e6; --sky-2: #c9d5d6; --rubber: #3a2e25;
-  --ok: var(--holly); --warn: #8a5a00; --bad: var(--red-ink);
-  --line: rgb(36 24 15 / 0.18); --line-strong: var(--ink);
-  --shadow: 0 10px 24px -12px rgb(36 24 15 / 0.35), 0 2px 4px -2px rgb(36 24 15 / 0.18);
-  --f-display: "Bricolage Grotesque", "Public Sans", sans-serif;
-  --f-body: "Public Sans", system-ui, sans-serif;
+  /* the world */
+  --night: #0e1620; --night-2: #142130; --night-line: rgb(201 210 220 / 0.28); --snow-dim: #c9d2dc; --candle: #f2b544;
+  --pine: #1d3b2f; --pine-ink: #1f4a39; --cranberry: #a8222c; --cranberry-deep: #8a1a23; --walnut: #4a2f1f; --table: #1c130d; --elf-blue: #2c4a6b; --ink-soft: #4b4339;
+  /* paper and ink */
+  --paper: #f3efe6; --paper-2: #e6dfd0; --snow: #fffdf8; --ink: #17130f; --ink-2: #4b4339; --ink-3: #655b4f;
+  --red: var(--cranberry); --red-ink: var(--cranberry-deep); --holly: var(--pine-ink); --brass: #b08a4a; --sky: #dbe4ec; --sky-2: #c3d0dc;
+  /* only the older workshop and gift scenes use these */
+  --plaster: #e6dfd0; --kraft: #c79f6a; --wood: #8a5a36; --wood-2: #94633d; --wood-3: #7d5130; --wood-4: #9d6e45; --steel: #3d5a4c; --grey: #9a9286; --skin: #e9c7a1; --rubber: #3a2e25;
+  --ok: var(--holly); --warn: #7a4f00; --bad: var(--red-ink);
+  --line: rgb(23 19 15 / 0.16); --line-strong: var(--ink);
+  --shadow: 0 22px 48px -18px rgb(4 8 12 / 0.7);
+  --f-display: "Gloock", "Iowan Old Style", Georgia, serif;
+  --f-body: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -21,8 +24,8 @@
   --container: 1240px;
 }
 html, body { overflow-x: clip; }
-html { background: var(--paper); color: var(--ink); font: 16px/1.5 var(--f-body); -webkit-font-smoothing: antialiased; }
-::selection { background: var(--kraft); color: var(--ink); }
-:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+html { background: var(--night); font-synthesis: none; color: var(--ink); font: 16px/1.5 var(--f-body); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--candle); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--candle); outline-offset: 2px; box-shadow: 0 0 0 5px var(--night); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 html[data-motion="reduced"] *, html[data-motion="reduced"] *::before { animation-duration: 1ms !important; transition-duration: 1ms !important; }

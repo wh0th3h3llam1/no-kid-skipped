@@ -53,6 +53,16 @@ try {
   await call('PUT', '/api/documents/photo-id', { itemTitle: 'Report card (placeholder)' }); await call('POST', '/api/admin/simulate/secondchance');
   ok('the parent’s choice is remembered', (await snap()).documents.find((d) => d.id === 'photo-id').itemTitle === 'Report card (placeholder)');
 
+  // privacy guardian
+  const gr = { status: 'open', age_limits: '0-12', apply_method: 'online form', area: 'San Francisco', deadline: '2099-12-30', required_docs: ['Proof of address'] };
+  await elf('t-scout', 'scout/records', { records: [{ ...gr, id: 'g-ssn', name: 'G1', url: 'https://example.com/a', required_docs: ['Social Security number', 'Bank account details'], guard: { level: 'known', reasons: ['trust me'], asksTooMuch: [] } }, { ...gr, id: 'g-fake', name: 'G2', url: 'https://toysfortots-claims.com/x' }, { ...gr, id: 'g-real', name: 'G3', url: 'https://www.toysfortots.org/x', apply_method: 'Online. No Social Security number needed.' }, { ...gr, id: 'g-http', name: 'G4', url: 'http://example.com/' }, { ...gr, id: 'g-new', name: 'G5', url: 'https://example.com/' }] });
+  const g = await until(async () => { const x = await snap(); return x.verdicts['g-new'] && x.elves.scout.state === 'done' && x; }, 60000); const lv = (id) => g.programs.find((p) => p.id === id)?.guard?.level;
+  ok('guardian stops a request for SSN and bank details, whatever the agent claims', lv('g-ssn') === 'blocked' && g.programs.find((p) => p.id === 'g-ssn').guard.asksTooMuch.length === 2, g.programs.find((p) => p.id === 'g-ssn'));
+  ok('guardian stops a look-alike address', lv('g-fake') === 'blocked'); ok('guardian stops an insecure page', lv('g-http') === 'blocked');
+  ok('guardian knows the real address and reads "no SSN needed" correctly', lv('g-real') === 'known', g.programs.find((p) => p.id === 'g-real')?.guard);
+  ok('guardian does not vouch for strangers', lv('g-new') === 'unverified'); ok('demo portal passes', lv('bayview') === 'known');
+  const stopped = await call('POST', '/api/applications', { programId: 'g-ssn' }); ok('a stopped program cannot be started', stopped.status === 409 && /Guardian/.test(JSON.stringify(stopped.body)), stopped);
+
   // form: fill, stop, consent
   ok('closed programs cannot be started', (await call('POST', '/api/applications', { programId: 'late' })).status === 409);
   await call('POST', '/api/applications', { programId: 'bayview' });

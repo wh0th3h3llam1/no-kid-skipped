@@ -6,6 +6,7 @@ import { repo } from './db';
 import { ruleVerdict } from './rules';
 import { searchPrograms, scoutConfigured, quoteOnPage } from '../agents/scout';
 import { matchDocument, docId } from '../agents/documents';
+import { reviewProgram } from '../agents/guardian';
 import { fillForm, pressSubmit, closeForm } from '../agents/filler';
 import { opError, saveApplication } from '../onepassword/family';
 import {
@@ -59,7 +60,7 @@ export async function buildProof(): Promise<Proof> {
   return {
     xai: { configured: x.configured, model: x.model, lastRequestId: x.lastRequestId, lastAt: x.lastAt, lastCached: x.lastCached, error: x.error },
     opRun: opRunStatus(), leakcheck: leakcheckResult(),
-    vault: { source: v.source, entries: v.entries, error: v.error },
+    vault: { ...v },
     stripe: { mode: stripeMode(), lastSessionId: mem.stripeSession },
     portal: { ...mem.portal }, notify: { ...mem.notify },
   };
@@ -123,6 +124,11 @@ const programs = (hid = HID) => repo.list<ProgramRecord>('program', hid);
 /** Addresses come from agents reading the web: only https links are kept, plus our own demo portal for demo data. */
 const safeUrl = (u: unknown, demo?: boolean) => { const s = String(u || ''); return /^https:\/\//i.test(s) || (demo && s.startsWith('/portal/')) ? s : ''; };
 function normalize(r: Partial<ProgramRecord>, simulated?: boolean): ProgramRecord {
+  const rec = plainRecord(r, simulated);
+  const guard = reviewProgram({ ...rec, url: rec.url || String(r.url || '') }); // judged on the link as given, even when it was too unsafe to keep
+  return { ...rec, guard };
+}
+function plainRecord(r: Partial<ProgramRecord>, simulated?: boolean): ProgramRecord {
   const id = String(r.id || r.name || rid('program')).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
   return {
     id, name: String(r.name || id), url: safeUrl(r.url, simulated), checked_at: r.checked_at || now(), status: r.status || 'unknown',
@@ -190,7 +196,7 @@ export function lessonsForScout() {
 // ---------- Scout runs: live Grok search when a key is present, labelled demo programs otherwise
 let scouting = false;
 export function runScout(why = 'Searching official pages for programs', hid = HID): string {
-  if (!scoutConfigured()) { scoutRecords(fxRecords(), true, hid); return 'No xAI key yet, so Scout posted labelled demo programs'; }
+  if (!scoutConfigured()) { scoutRecords(fxRecords(), true, hid); return /refused/.test(xaiProof().error ?? '') ? 'xAI refused the API key, so Scout is showing demo programs' : 'No xAI key yet, so Scout is showing demo programs'; }
   if (scouting) return 'Scout is already searching';
   scouting = true;
   repo.put('job', SHARED, 'scout', { lastAt: now() });
@@ -200,13 +206,17 @@ export function runScout(why = 'Searching official pages for programs', hid = HI
     const r = await searchPrograms(profile(hid), lessonsForScout());
     addLessons(r.lessons, 'xai');
     if (r.records.length) scoutRecords(r.records, false, hid); else setElf('scout', 'done', 'No open programs found this time', false, hid);
-  }).catch((e) => { console.error('[scout]', String(e?.message || e).slice(0, 160)); setElf('scout', 'error', 'The live search did not finish. Try again in a minute.', false, hid); }).finally(() => { scouting = false; });
+  }).catch((e) => { console.error('[scout]', String(e?.message || e).slice(0, 160)); scoutRecords(fxRecords(), true, hid); void scoutQueue.then(() => setElf('scout', 'error', /\b(400|401|403)\b/.test(String(e?.message || e)) ? 'xAI refused the API key, so these are demo programs.' : 'The live search did not finish, so these are demo programs.', true, hid)); }).finally(() => { scouting = false; });
   return 'Scout is searching the web now. This can take a minute or two.';
 }
 
 // ---------- Document Elf
 const PLACEHOLDER_VAULT: VaultIndexEntry[] = [{ itemTitle: 'Proof of address (placeholder)', category: 'Document', fieldLabels: [] }, { itemTitle: 'Report card (placeholder)', category: 'Document', fieldLabels: [] }];
-async function vaultForDocs() { const v = await listVaultLabels(); const live = v.source === 'service_account'; return { live, entries: live ? v.entries : PLACEHOLDER_VAULT }; }
+/** Names only. The documents are in a vault this app has no access to; a note in the form vault lists what they're called. */
+async function vaultForDocs() {
+  const v = await listVaultLabels(); const live = v.source === 'service_account';
+  return { live, entries: live ? (v.documents ?? []).map((itemTitle): VaultIndexEntry => ({ itemTitle, category: 'Document', fieldLabels: [] })) : PLACEHOLDER_VAULT };
+}
 export async function refreshDocuments(hid = HID) {
   const { live, entries: vault } = await vaultForDocs();
   const needs = new Map<string, { requirement: string; programIds: string[] }>();
@@ -279,6 +289,7 @@ export function startApplication(programId: string, hid = HID) {
   const rec = repo.get<ProgramRecord>('program', hid, programId); const cur = getApp(programId, hid);
   if (cur && DONE.includes(cur.status)) return cur; // never apply twice
   if (!rec || rec.status !== 'open' || ruleVerdict(rec, profile(hid), programs(hid)).verdict === 'not_eligible') throw new Error('This program is not open to your family');
+  if (reviewProgram(rec).level === 'blocked' || rec.guard?.level === 'blocked') throw new Error('Privacy Guardian stopped this one. Open the program to see why.');
   const a = cur ?? putApp(newApp(programId, hid), hid);
   if (isDemoPortal(programId, hid)) void runFill(programId, hid);
   else setElf('application', 'waiting', `${rec.name}: your checklist is ready. Apply on the official page.`, false, hid);

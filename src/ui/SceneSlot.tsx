@@ -2,13 +2,13 @@
 // import.meta.glob keeps the build green even before src/scene/* exists.
 import { Component, lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 
-const scenes = import.meta.glob('../scene/{WorkshopCanvas,GiftCanvas}.tsx');
+const scenes = import.meta.glob('../scene/{GlobeCanvas,GiftCanvas}.tsx');
 type AnyProps = Record<string, unknown>;
-function load(name: 'WorkshopCanvas' | 'GiftCanvas'): ComponentType<AnyProps> | null {
+function load(name: 'GlobeCanvas' | 'GiftCanvas'): ComponentType<AnyProps> | null {
   const l = scenes[`../scene/${name}.tsx`];
   return l ? lazy(l as () => Promise<{ default: ComponentType<AnyProps> }>) : null;
 }
-const Workshop = load('WorkshopCanvas');
+const Workshop = load('GlobeCanvas');
 const Gift = load('GiftCanvas');
 
 // Probe once per page: every getContext('webgl') call creates a real GPU context, and browsers
@@ -33,12 +33,8 @@ class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, {
 }
 
 /** A finished-looking still when WebGL or the scene is unavailable. */
-export function StaticWorkshop({ label = 'The sorting workshop' }: { label?: string }) {
-  return (
-    <div className="scene-fallback" role="img" aria-label={`${label}: a conveyor belt carries gift boxes past a checking press into four bins, beside a green safe.`}>
-      <div className="sf-window" /><div className="sf-belt" /><div className="sf-bins"><span /><span /><span /><span /></div><div className="sf-safe" />
-    </div>
-  );
+export function StaticWorkshop() {
+  return <div className="scene-fallback" role="img" aria-label="A snow globe holding a small village. Each house is a toy program."><div className="sf-globe"><div className="sf-hill" /></div><div className="sf-base" /></div>;
 }
 
 export function WorkshopScene({ mode }: { mode: 'landing' | 'app' }) {
@@ -46,7 +42,7 @@ export function WorkshopScene({ mode }: { mode: 'landing' | 'app' }) {
   if (!Workshop || !hasWebGL()) return <div className="scene-layer">{fallback}</div>;
   return (
     <div className="scene-layer">
-      <Boundary fallback={fallback}><Suspense fallback={<div className="scene-loading">Building the workshop</div>}><Workshop mode={mode} /></Suspense></Boundary>
+      <Boundary fallback={fallback}><Suspense fallback={<div className="scene-loading">Filling the snow globe</div>}><Workshop mode={mode} /></Suspense></Boundary>
     </div>
   );
 }

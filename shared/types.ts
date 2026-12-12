@@ -13,6 +13,9 @@ export interface ElfStatus { id: ElfId; state: ElfState; line: string; at: strin
 export type ProgramStatus = 'open' | 'closed' | 'not_open_yet' | 'unknown';
 export type EligibilityClass = 'eligible' | 'possibly_eligible' | 'not_eligible' | 'needs_check';
 
+/** Privacy Guardian result. 'known' means a recognized address, not proof. */
+export interface GuardResult { level: 'known' | 'unverified' | 'blocked'; reasons: string[]; asksTooMuch: string[] }
+
 export interface ProgramRecord {
   id: string;                 // slug, e.g. "bayview"
   name: string;
@@ -30,6 +33,7 @@ export interface ProgramRecord {
   reason_quote: string | null; // verbatim quote from the official page
   demo: boolean;               // true for mock/demo programs (Bayview portal etc.)
   helper_pickup?: 'yes' | 'no' | null; // may someone else collect the gifts? null = the page doesn't say
+  guard?: GuardResult;         // always worked out by the server, never accepted from an agent
   quote_verified?: boolean;    // the server found reason_quote on the page itself
   simulated?: boolean;         // true when posted by the "Simulate (demo)" button, not a real Grok Bot elf
 }
@@ -118,7 +122,7 @@ export interface Proof {
   xai: { configured: boolean; model: string | null; lastRequestId: string | null; lastAt: string | null; lastCached: boolean; error: string | null };
   opRun: { active: boolean; note: string };           // active = process launched by `op run` (OP_* markers present)
   leakcheck: { matches: number; files: number; at: string } | null;
-  vault: { source: 'service_account' | 'unavailable'; entries: VaultIndexEntry[]; error: string | null };
+  vault: { source: 'service_account' | 'unavailable'; entries: VaultIndexEntry[]; error: string | null; documents?: string[]; documentsLocked?: boolean | null };
   stripe: { mode: 'test' | 'live' | 'unconfigured'; lastSessionId: string | null };
   portal: { lastTotpOkAt: string | null; lastLoginAt: string | null };
   notify: { channel: 'grok_bot' | 'app'; lastAt: string | null; error: string | null };

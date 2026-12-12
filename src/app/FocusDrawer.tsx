@@ -6,7 +6,7 @@ import { api } from '../state/api';
 import { ELF_NAMES, type ElfId } from '../../shared/types';
 import { day, elfStateLabel, statusLabel, time } from '../ui/format';
 import { ElfOrb } from '../ui/Elves';
-import { act, AppStatusLine, SimTag, Timeline, Verdict } from './parts';
+import { act, AppStatusLine, GuardNote, SimTag, Timeline, Verdict } from './parts';
 
 const ELF_ABOUT: Record<ElfId, { does: string; never: string; feature: string }> = {
   scout: { does: 'Searches for programs, records deadlines and rules with quotes, and saves tips for its next search.', never: 'Guesses whether a program is open.', feature: 'Cloud browser on a schedule, with the Grok API as backup' },
@@ -40,14 +40,15 @@ export function FocusDrawer() {
           <dt>Bring</dt><dd>{p.required_docs.join(', ') || 'Nothing listed'}</dd>
           <dt>Source</dt><dd><a href={p.url} target="_blank" rel="noreferrer">Official page</a>, checked {time(p.checked_at)}</dd>
         </dl>
+        <GuardNote p={p} />
         {p.reason_quote && <blockquote className="quote">“{p.reason_quote}”<cite>{p.quote_verified ? 'Found word for word on the page' : p.demo ? 'Demo quote' : 'Not confirmed on the page yet'}</cite></blockquote>}
         {v && <p><strong>Match Elf:</strong> {v.reason}</p>}
         {c && <p className="small">{c.source === 'xai' ? `xAI check, request ${c.requestId ?? 'id pending'}${c.cached ? ' (cached)' : ''}` : 'Checked by rules only; xAI not configured'}: {c.note}</p>}
         <MaskedEmailField programId={p.id} />
         <p className="small">Nothing about your family goes to this program until you approve the form.</p>
         {app ? <><p>Application: <AppStatusLine app={app} /></p><Timeline s={s} programId={p.id} /></>
-          : (v?.verdict === 'eligible' && p.status === 'open') ? <button className="btn btn-dark" onClick={() => act('Starting', () => api.startApplication(p.id)).then((ok) => ok && toast('Form Elf is on it'))}>{p.demo ? 'Fill in the form' : 'Prepare a checklist'}</button>
-          : <p className="small">Form Elf only works on programs that are open and fit your family.</p>}
+          : (v?.verdict === 'eligible' && p.guard?.level !== 'blocked' && p.status === 'open') ? <button className="btn btn-dark" onClick={() => act('Starting', () => api.startApplication(p.id)).then((ok) => ok && toast('Form Elf is on it'))}>{p.demo ? 'Fill in the form' : 'Prepare a checklist'}</button>
+          : p.guard?.level === 'blocked' ? null : <p className="small">Form Elf only works on programs that are open and fit your family.</p>}
       </Sheet>
     );
   }
@@ -64,6 +65,7 @@ export function FocusDrawer() {
     return (
       <Sheet open={open} onClose={close} title="Your 1Password vault">
         <p>Passwords, one-time codes, documents, your address and your story live here. Grok never receives them.</p>
+        <p>Documents are in a separate vault that this app and the elves can't open. They only get a list of names.</p>
         <p>This app reads your details for the few seconds it takes to fill a form, then forgets them.</p>
         <h3 className="h-sm">What this app can see</h3>
         {s.proof.vault.entries.length ? <ul className="plain">{s.proof.vault.entries.map((v) => <li key={v.itemTitle}><strong>{v.itemTitle}</strong>: {v.fieldLabels.join(', ')}</li>)}</ul>

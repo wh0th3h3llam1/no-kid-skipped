@@ -8,6 +8,8 @@ export interface FamilyDetails { name: string; address: string; phone: string; n
 export interface PortalLogin { username: string; password: string; otp: () => Promise<string> }
 
 const VAULT = () => process.env.OP_VAULT_NAME || 'Holiday Help';
+export const DOCS_VAULT = () => process.env.OP_DOCUMENTS_VAULT || 'Family Documents'; // must stay invisible to the service account
+export const DOC_LIST = 'Document list (names only)';
 const APPS_VAULT = () => process.env.OP_APPLICATIONS_VAULT || 'Applications';
 const ITEMS = { family: 'Family profile (demo)', story: 'My story', portal: 'Bayview Holiday Toy Portal (demo)' };
 

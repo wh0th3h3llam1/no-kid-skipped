@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { findOp } from './op-path.mjs';
 
 const OP = findOp();
-const FAMILY = process.env.OP_VAULT_NAME || 'Holiday Help', APPS = process.env.OP_APPLICATIONS_VAULT || 'Applications', PERSONAL = process.env.OP_PERSONAL_VAULT || 'Private';
+const FAMILY = process.env.OP_VAULT_NAME || 'Holiday Help', APPS = process.env.OP_APPLICATIONS_VAULT || 'Applications', DOCS = process.env.OP_DOCUMENTS_VAULT || 'Family Documents', PERSONAL = process.env.OP_PERSONAL_VAULT || 'Private';
 const URL_ = (process.env.PUBLIC_URL || 'http://localhost:8787').replace(/\/$/, '');
 const env = { ...process.env };
 if (existsSync('.env.local')) for (const l of readFileSync('.env.local', 'utf8').split(/\r?\n/)) { const m = l.match(/^([A-Z0-9_]+)=(.*)$/); if (m && !env[m[1]]) env[m[1]] = m[2]; }
@@ -17,7 +17,7 @@ const op = (args, input) => spawnSync(OP, args, { input, encoding: 'utf8', stdio
 const must = (what, r) => { if (r.status !== 0) { console.error(`${what} failed: ${(r.error?.message || r.stderr || '').trim().split('\n')[0]}`); process.exit(1); } return r.stdout; };
 must('1Password sign-in', op(['vault', 'list', '--format=json']));
 const vaults = JSON.parse(op(['vault', 'list', '--format=json']).stdout).map((v) => v.name);
-for (const v of [FAMILY, APPS]) if (!vaults.includes(v)) { must(`Creating the vault "${v}"`, op(['vault', 'create', v])); console.log(`Made the vault "${v}"`); }
+for (const v of [FAMILY, DOCS, APPS]) if (!vaults.includes(v)) { must(`Creating the vault "${v}"`, op(['vault', 'create', v])); console.log(`Made the vault "${v}"`); }
 
 const text = (id, label, value) => ({ id, type: 'STRING', label, value });
 const login = (title, path, user, password, otp) => ({ title, category: 'LOGIN', urls: [{ primary: true, href: URL_ + path }], fields: [
@@ -32,8 +32,10 @@ const plan = [
   [FAMILY, portal],
   [FAMILY, { title: 'Family profile (demo)', category: 'IDENTITY', fields: [text('firstname', 'first name', 'Jordan'), text('lastname', 'last name', 'Example'), text('nks_address', 'address', '100 Demo Street, San Francisco, CA'), text('nks_phone', 'phone', '555-0100')] }],
   [FAMILY, note('My story', 'DEMO: I work two part-time jobs and want my two kids to have something to open this year.')],
-  [FAMILY, note('Proof of address (synthetic)', 'SYNTHETIC DEMO DOCUMENT for a fictional family.')],
-  [FAMILY, note('Report card (synthetic)', 'SYNTHETIC DEMO DOCUMENT for a fictional child.')],
+  [DOCS, note('Proof of address (synthetic)', 'SYNTHETIC DEMO DOCUMENT for a fictional family.')],
+  [DOCS, note('Report card (synthetic)', 'SYNTHETIC DEMO DOCUMENT for a fictional child.')],
+  // The only thing the app learns about documents: what they are called.
+  [FAMILY, note('Document list (names only)', 'Proof of address (synthetic)\nReport card (synthetic)')],
   // Grok Bot's 1Password connection only offers logins from your own Personal/Private vault.
   [PERSONAL, portal], [PERSONAL, inbox],
 ];
@@ -43,5 +45,5 @@ for (const [vault, item] of plan) {
   if (have[vault].includes(item.title)) { console.log(`Already there: ${vault} / ${item.title}`); continue; }
   must(`Creating "${item.title}"`, op(['item', 'create', '--vault', vault, '-'], JSON.stringify(item))); console.log(`Made: ${vault} / ${item.title}`);
 }
-console.log(`\nNext, the service account. It prints a token once: put it in the 1Password Environment as OP_SERVICE_ACCOUNT_TOKEN, not in a chat.
+console.log(`\nNext, the service account. It must NOT get "${DOCS}": that is what keeps documents away from the agents. It prints a token once: put it in the 1Password Environment as OP_SERVICE_ACCOUNT_TOKEN, not in a chat.
   op service-account create nks-backend --vault "${FAMILY}:read_items" --vault "${APPS}:read_items,write_items"`);

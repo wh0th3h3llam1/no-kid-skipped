@@ -35,6 +35,7 @@ export function ProofDrawer({ open, onClose }: { open: boolean; onClose: () => v
           </Row>
           <Row label="1Password SDK" ok={p.vault.source === 'service_account' && !p.vault.error}>
             {p.vault.error && <p className="bad">{p.vault.error}</p>}
+            {p.vault.documentsLocked && <p>The document vault is out of this account's reach.</p>}
             <ul className="plain">{p.vault.entries.map((e) => <li key={e.itemTitle}><strong>{e.itemTitle}</strong> <span className="muted">{e.category}</span><br /><span className="small">{e.fieldLabels.join(', ') || 'no labelled fields'}</span></li>)}</ul>
             <p className="small">This list holds names and labels. Values are read only while a form is being filled, and are never saved.</p>
           </Row>
