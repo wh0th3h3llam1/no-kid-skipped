@@ -4,7 +4,8 @@
 export type ElfId = 'scout' | 'match' | 'application' | 'followup' | 'secondchance';
 export const ELVES: ElfId[] = ['scout', 'match', 'application', 'followup', 'secondchance'];
 export const ELF_NAMES: Record<ElfId, string> = {
-  scout: 'Scout Elf', match: 'Match Elf', application: 'Application Elf', followup: 'Follow-up Elf', secondchance: 'Second-Chance Elf',
+  // ids are kept from v1 because the 3D scene is keyed on them: followup = Notifier, secondchance = Document Keeper
+  scout: 'Scout Elf', match: 'Match Elf', application: 'Form Elf', followup: 'Notifier Elf', secondchance: 'Document Elf',
 };
 export type ElfState = 'idle' | 'searching' | 'working' | 'waiting' | 'watching' | 'done' | 'error';
 export interface ElfStatus { id: ElfId; state: ElfState; line: string; at: string; simulated?: boolean }
@@ -28,6 +29,8 @@ export interface ProgramRecord {
   eligibility_class: EligibilityClass;
   reason_quote: string | null; // verbatim quote from the official page
   demo: boolean;               // true for mock/demo programs (Bayview portal etc.)
+  helper_pickup?: 'yes' | 'no' | null; // may someone else collect the gifts? null = the page doesn't say
+  quote_verified?: boolean;    // the server found reason_quote on the page itself
   simulated?: boolean;         // true when posted by the "Simulate (demo)" button, not a real Grok Bot elf
 }
 
@@ -60,7 +63,20 @@ export interface Application {
   id: string; programId: string; status: AppStatus;
   pickup: string | null; docsNeeded: string[]; yourTurnFields: string[]; // labels the parent fills with 1Password autofill
   maskedEmail: string | null; updatedAt: string; simulated?: boolean;
+  fill?: { state: 'filling' | 'ready' | 'failed'; fields: string[]; source: '1password' | 'placeholder'; error: string | null } | null; // field LABELS only
+  confirmation?: string | null;
+  pickupChoice?: PickupChoice | null; pickupVia?: 'app' | 'grok'; draftMessage?: string | null;
+  opSaved?: { ok: boolean; note: string; itemId?: string } | null; // copy of the confirmation in the 1Password "Applications" vault
 }
+export type PickupChoice = 'self' | 'helper' | 'cant';
+
+/** What the Document Elf remembers: which 1Password item meets a requirement and why. Never contents. */
+export interface DocMemory {
+  id: string; requirement: string; itemTitle: string | null; why: string; programIds: string[];
+  source: '1password' | 'placeholder'; chosenBy: 'elf' | 'grok' | 'parent'; updatedAt: string;
+}
+/** What Scout learned about a source. Program knowledge only, never family data. */
+export interface Lesson { id: string; text: string; url: string | null; at: string; by: 'grok_bot' | 'xai' | 'server'; used: number }
 
 export type ApprovalKind = 'sign_in' | 'submit' | 'share_document' | 'publish_wish';
 export interface Approval {
@@ -68,6 +84,7 @@ export interface Approval {
   status: 'pending' | 'approved' | 'denied';
   via: '1password' | 'grok' | 'app'; // where the real approval happens; the app mirrors it
   createdAt: string; resolvedAt: string | null; note: string; simulated?: boolean;
+  usedAt?: string | null; // a submit approval is good for exactly one submission
 }
 
 export type AgeBand = '0-3' | '4-6' | '7-8' | '9-11' | '12-14' | '15-17';
@@ -104,7 +121,7 @@ export interface Proof {
   vault: { source: 'service_account' | 'unavailable'; entries: VaultIndexEntry[]; error: string | null };
   stripe: { mode: 'test' | 'live' | 'unconfigured'; lastSessionId: string | null };
   portal: { lastTotpOkAt: string | null; lastLoginAt: string | null };
-  notify: { channel: 'email' | 'log'; lastId: string | null };
+  notify: { channel: 'grok_bot' | 'app'; lastAt: string | null; error: string | null };
 }
 
 export interface Snapshot {
@@ -113,6 +130,7 @@ export interface Snapshot {
   applications: Application[]; approvals: Approval[]; elves: Record<ElfId, ElfStatus>;
   leads: Lead[]; wishes: PublicWish[]; orders: Order[]; docShares: DocShare[]; maskedEmails: MaskedEmail[];
   summary: { text: string; requestId: string | null; at: string | null; source: 'xai' | 'rules_only' } | null;
+  documents: DocMemory[]; lessons: Lesson[];
   proof: Proof; demo: { lateOpened: boolean };
 }
 
@@ -130,5 +148,7 @@ export type WorldEvent =
   | { type: 'doc.shared'; share: DocShare }
   | { type: 'summary.updated'; summary: NonNullable<Snapshot['summary']> }
   | { type: 'admin.late'; open: boolean }
+  | { type: 'document.updated'; document: DocMemory }
+  | { type: 'lesson.added'; lesson: Lesson }
   | { type: 'proof.updated'; proof: Proof }
   | { type: 'reset' };

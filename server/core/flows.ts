@@ -4,8 +4,12 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { emit } from './bus';
 import { repo } from './db';
 import { ruleVerdict } from './rules';
+import { searchPrograms, scoutConfigured, quoteOnPage } from '../agents/scout';
+import { matchDocument, docId } from '../agents/documents';
+import { fillForm, pressSubmit, closeForm } from '../agents/filler';
+import { opError, saveApplication } from '../onepassword/family';
 import {
-  DEMO_HID, demoHousehold, demoChildren, scoutRecords as fxRecords, matchVerdicts as fxVerdicts, secondChanceLeads as fxLeads,
+  DEMO_HID, demoHousehold, demoChildren, scoutRecords as fxRecords, matchVerdicts as fxVerdicts,
   GIFTS, giftForWish, YOUR_TURN_FIELDS, LATE_OPEN_QUOTE,
 } from '../../data/fixtures';
 import { checkRecord, explainMatch, dailySummary, anonymizeWish, xaiProof } from '../xai/index';
@@ -14,11 +18,12 @@ import { stripeMode, createCheckout, confirmSession } from '../stripe/index';
 import { notifyParent } from '../notify/index';
 import type {
   Household, Child, ProgramRecord, CheckResult, MatchVerdict, Application, Approval, ApprovalKind, ElfId, ElfState, ElfStatus,
-  Lead, PublicWish, Order, DocShare, MaskedEmail, Snapshot, ElfProfile, Proof, AppStatus,
+  Lead, PublicWish, Order, DocShare, MaskedEmail, Snapshot, ElfProfile, Proof, AppStatus, DocMemory, Lesson, PickupChoice, VaultIndexEntry,
 } from '../../shared/types';
 import { ELVES } from '../../shared/types';
 
 export const HID = DEMO_HID;
+const SHARED = '_shared'; // lessons and job times: program knowledge only, so a family reset keeps it
 const now = () => new Date().toISOString();
 const rid = (p: string) => `${p}-${randomBytes(4).toString('hex')}`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -48,7 +53,7 @@ export function elfForToken(bearer: string | undefined | null): ElfId | null {
 export function safeEqual(a: string, b: string) { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); }
 
 // ---------- proof memory (non-sponsor parts)
-const mem = { portal: { lastTotpOkAt: null as string | null, lastLoginAt: null as string | null }, stripeSession: null as string | null, notify: { channel: 'log' as 'email' | 'log', lastId: null as string | null } };
+const mem = { portal: { lastTotpOkAt: null as string | null, lastLoginAt: null as string | null }, stripeSession: null as string | null, notify: { channel: 'app' as 'grok_bot' | 'app', lastAt: null as string | null, error: null as string | null } };
 export async function buildProof(): Promise<Proof> {
   const x = xaiProof(); const v = await listVaultLabels().catch((e) => ({ source: 'unavailable' as const, entries: [], error: String(e?.message || e) }));
   return {
@@ -61,15 +66,11 @@ export async function buildProof(): Promise<Proof> {
 }
 export async function emitProof() { emit({ type: 'proof.updated', proof: await buildProof() }); }
 export function markPortal(kind: 'login' | 'totp') { if (kind === 'login') mem.portal.lastLoginAt = now(); else mem.portal.lastTotpOkAt = now(); void emitProof(); }
-async function notify(subject: string, text: string) {
-  const r = await notifyParent({ subject, text }).catch((e) => ({ channel: 'log' as const, id: null, error: String(e) }));
-  mem.notify = { channel: r.channel, lastId: r.id };
-}
 
 // ---------- seed / reset
 const ELF_IDLE: Record<ElfId, string> = {
-  scout: 'Ready to read official program pages', match: 'Waiting for Scout’s records', application: 'Waiting for a program to apply to',
-  followup: 'Watching nothing yet', secondchance: 'Will look for second chances when a program is full',
+  scout: 'Ready to read official program pages', match: 'Waiting for Scout’s records', application: 'Waiting for you to pick a program',
+  followup: 'Watching nothing yet', secondchance: 'Will match each requirement to an item in 1Password',
 };
 export function seed(hid = HID, opts: { blank?: boolean } = {}) {
   repo.clear(hid);
@@ -79,7 +80,7 @@ export function seed(hid = HID, opts: { blank?: boolean } = {}) {
   repo.put('demo', hid, 'main', { lateOpened: false });
 }
 export function ensureSeed(hid = HID) { if (!repo.get('household', hid, 'main')) seed(hid); }
-export function reset(hid = HID) { seed(hid); emit({ type: 'reset' }); }
+export function reset(hid = HID) { for (const a of repo.list<Application>('application', hid)) void closeForm(a.programId); seed(hid); emit({ type: 'reset' }); }
 
 // ---------- reads
 export const household = (hid = HID) => repo.get<Household>('household', hid, 'main') ?? demoHousehold();
@@ -104,6 +105,7 @@ export async function snapshot(hid = HID): Promise<Snapshot> {
     verdicts: toRecord(repo.list<MatchVerdict>('verdict', hid) as unknown as Record<string, unknown>[], 'programId') as unknown as Snapshot['verdicts'],
     applications: repo.list<Application>('application', hid), approvals: repo.list<Approval>('approval', hid), elves,
     leads: repo.list<Lead>('lead', hid), wishes: repo.list<PublicWish>('wish', hid), orders: repo.list<Order>('order', hid),
+    documents: repo.list<DocMemory>('document', hid), lessons: repo.list<Lesson>('lesson', SHARED),
     docShares: repo.list<DocShare>('docshare', hid), maskedEmails: repo.list<MaskedEmail>('masked', hid),
     summary: repo.get('summary', hid, 'main'), proof: await buildProof(),
     demo: repo.get<{ lateOpened: boolean }>('demo', hid, 'main') ?? { lateOpened: false },
@@ -118,14 +120,16 @@ export function setElf(id: ElfId, state: ElfState, line: string, simulated?: boo
 
 // ---------- Scout → xAI check → rules → Match
 const programs = (hid = HID) => repo.list<ProgramRecord>('program', hid);
+/** Addresses come from agents reading the web: only https links are kept, plus our own demo portal for demo data. */
+const safeUrl = (u: unknown, demo?: boolean) => { const s = String(u || ''); return /^https:\/\//i.test(s) || (demo && s.startsWith('/portal/')) ? s : ''; };
 function normalize(r: Partial<ProgramRecord>, simulated?: boolean): ProgramRecord {
   const id = String(r.id || r.name || rid('program')).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
   return {
-    id, name: String(r.name || id), url: String(r.url || ''), checked_at: r.checked_at || now(), status: r.status || 'unknown',
+    id, name: String(r.name || id), url: safeUrl(r.url, simulated), checked_at: r.checked_at || now(), status: r.status || 'unknown',
     deadline: r.deadline ?? null, area: String(r.area || ''), age_limits: String(r.age_limits || ''),
     required_docs: Array.isArray(r.required_docs) ? r.required_docs.map(String) : [], apply_method: String(r.apply_method || ''),
     pickup: r.pickup ?? null, duplicate_rule: r.duplicate_rule ?? null, eligibility_class: r.eligibility_class || 'needs_check',
-    reason_quote: r.reason_quote ?? null, demo: Boolean(r.demo), ...(simulated ? { simulated: true } : {}),
+    reason_quote: r.reason_quote ?? null, demo: Boolean(simulated && r.demo), helper_pickup: r.helper_pickup === 'yes' || r.helper_pickup === 'no' ? r.helper_pickup : null, ...(simulated ? { simulated: true } : {}),
   };
 }
 async function checkAndMatch(rec: ProgramRecord, hid = HID) {
@@ -144,21 +148,92 @@ async function checkAndMatch(rec: ProgramRecord, hid = HID) {
 }
 let scoutQueue: Promise<void> = Promise.resolve();
 export function scoutRecords(raw: Partial<ProgramRecord>[], simulated?: boolean, hid = HID) {
-  const recs = raw.map((r) => normalize(r, simulated));
+  const recs = raw.map((r) => normalize(r, simulated)).filter((r) => simulated || !repo.get<ProgramRecord>('program', hid, r.id)?.demo); // an agent can't overwrite the demo portal
   scoutQueue = scoutQueue.then(async () => {
     setElf('scout', 'searching', `Reading ${recs.length} official program pages`, simulated);
     for (const rec of recs) {
+      if (!simulated) await verifyQuote(rec);
       repo.put('program', hid, rec.id, rec); emit({ type: 'record.added', record: rec });
       setElf('match', 'working', `Checking ${rec.name} against your family’s facts`, simulated);
       await checkAndMatch(rec, hid);
       await sleep(simulated ? 900 : 200);
     }
-    setElf('scout', 'done', `Found ${programs(hid).length} programs, every rule quoted`, simulated);
+    setElf('scout', 'done', simulated ? `Showing ${recs.length} demo program${recs.length === 1 ? '' : 's'}` : `Found ${recs.length} programs, ${recs.filter((r) => r.quote_verified).length} quotes confirmed on the page`, simulated);
+    await refreshDocuments(hid);
     const v = repo.list<MatchVerdict>('verdict', hid);
     setElf('match', 'done', `${v.filter((x) => x.verdict === 'eligible').length} eligible, ${v.filter((x) => x.verdict === 'possibly_eligible').length} possible, ${v.filter((x) => x.verdict === 'not_eligible').length} not eligible`, simulated);
   }).catch((e) => { console.error('[scout]', e); setElf('scout', 'error', 'Could not process records'); });
   return { accepted: recs.map((r) => r.id) };
 }
+
+async function verifyQuote(rec: ProgramRecord) {
+  const found = rec.reason_quote && rec.url ? await quoteOnPage(rec.url, rec.reason_quote) : false;
+  rec.quote_verified = found === true;
+  if (found === false) rec.reason_quote = null; // not on the page: don't show it as a quote
+  if (found === null) addLessons([{ text: `${new URL(rec.url).hostname} can't be read as a plain page. Open it in a real browser to confirm quotes.`, url: rec.url }], 'server');
+}
+
+// ---------- lessons: what Scout learned about sources, reused in the next search
+export function addLessons(raw: { text?: unknown; url?: unknown }[], by: Lesson['by']) {
+  for (const l of raw.slice(0, 10)) {
+    const text = String(l?.text || '').replace(/\s+/g, ' ').trim().slice(0, 240); if (text.length < 12 || /\S+@\S+|\d{3}[-. ]\d{4}/.test(text)) continue;
+    const id = docId(text); if (repo.get('lesson', SHARED, id)) continue;
+    const all = repo.list<Lesson>('lesson', SHARED); if (all.length >= 40) repo.del('lesson', SHARED, all[0].id);
+    const lesson: Lesson = { id, text, url: safeUrl(l.url) || null, at: now(), by, used: 0 };
+    repo.put('lesson', SHARED, id, lesson); emit({ type: 'lesson.added', lesson });
+  }
+}
+export function lessonsForScout() {
+  return repo.list<Lesson>('lesson', SHARED).map((l) => { const lesson = { ...l, used: l.used + 1 }; repo.put('lesson', SHARED, l.id, lesson); emit({ type: 'lesson.added', lesson }); return lesson; });
+}
+
+// ---------- Scout runs: live Grok search when a key is present, labelled demo programs otherwise
+let scouting = false;
+export function runScout(why = 'Searching official pages for programs', hid = HID): string {
+  if (!scoutConfigured()) { scoutRecords(fxRecords(), true, hid); return 'No xAI key yet, so Scout posted labelled demo programs'; }
+  if (scouting) return 'Scout is already searching';
+  scouting = true;
+  repo.put('job', SHARED, 'scout', { lastAt: now() });
+  scoutRecords(fxRecords().filter((r) => r.id === 'bayview'), true, hid);
+  void scoutQueue.then(async () => {
+    setElf('scout', 'searching', why, false, hid);
+    const r = await searchPrograms(profile(hid), lessonsForScout());
+    addLessons(r.lessons, 'xai');
+    if (r.records.length) scoutRecords(r.records, false, hid); else setElf('scout', 'done', 'No open programs found this time', false, hid);
+  }).catch((e) => { console.error('[scout]', String(e?.message || e).slice(0, 160)); setElf('scout', 'error', 'The live search did not finish. Try again in a minute.', false, hid); }).finally(() => { scouting = false; });
+  return 'Scout is searching the web now. This can take a minute or two.';
+}
+
+// ---------- Document Elf
+const PLACEHOLDER_VAULT: VaultIndexEntry[] = [{ itemTitle: 'Proof of address (placeholder)', category: 'Document', fieldLabels: [] }, { itemTitle: 'Report card (placeholder)', category: 'Document', fieldLabels: [] }];
+async function vaultForDocs() { const v = await listVaultLabels(); const live = v.source === 'service_account'; return { live, entries: live ? v.entries : PLACEHOLDER_VAULT }; }
+export async function refreshDocuments(hid = HID) {
+  const { live, entries: vault } = await vaultForDocs();
+  const needs = new Map<string, { requirement: string; programIds: string[] }>();
+  for (const p of programs(hid)) {
+    if (repo.get<MatchVerdict>('verdict', hid, p.id)?.verdict === 'not_eligible') continue;
+    for (const requirement of p.required_docs) { const id = docId(requirement); if (!id) continue; const n = needs.get(id) ?? { requirement, programIds: [] }; n.programIds.push(p.id); needs.set(id, n); }
+  }
+  for (const [id, n] of needs) {
+    const old = repo.get<DocMemory>('document', hid, id); const m = matchDocument(n.requirement, vault);
+    const kept = old?.chosenBy === 'parent' && (!old.itemTitle || vault.some((x) => x.itemTitle === old.itemTitle)); // the parent's choice is remembered
+    const document: DocMemory = { id, ...n, why: m.why, itemTitle: kept ? old!.itemTitle : m.itemTitle, chosenBy: kept ? 'parent' : 'elf', source: live ? '1password' : 'placeholder', updatedAt: now() };
+    repo.put('document', hid, id, document); emit({ type: 'document.updated', document });
+  }
+  documentStatus(!live, hid);
+}
+function documentStatus(placeholder: boolean, hid = HID) {
+  const all = repo.list<DocMemory>('document', hid); const missing = all.filter((d) => !d.itemTitle);
+  setElf('secondchance', missing.length ? 'waiting' : 'done', all.length ? `${all.length - missing.length} of ${all.length} requirements matched${missing.length ? `. Still needed: ${missing.map((d) => d.requirement).join(', ')}` : ''}` : 'No documents needed yet', placeholder, hid);
+}
+export async function chooseDocument(id: string, itemTitle: string | null, hid = HID) {
+  const d = repo.get<DocMemory>('document', hid, id); if (!d) return null;
+  const { live, entries } = await vaultForDocs();
+  if (itemTitle && !entries.some((x) => x.itemTitle === itemTitle)) return null;
+  const document: DocMemory = { ...d, itemTitle, chosenBy: 'parent', updatedAt: now() };
+  repo.put('document', hid, id, document); emit({ type: 'document.updated', document }); documentStatus(!live, hid); return document;
+}
+export async function documentOptions() { return (await vaultForDocs()).entries.filter((e) => e.category !== 'Login').map((e) => e.itemTitle); }
 
 export function matchVerdicts(raw: Partial<MatchVerdict>[], simulated?: boolean, hid = HID) {
   const out: MatchVerdict[] = [];
@@ -196,13 +271,64 @@ function requestApproval(kind: ApprovalKind, programId: string | null, elf: ElfI
 }
 const progName = (id: string, hid = HID) => repo.get<ProgramRecord>('program', hid, id)?.name ?? id;
 
+/** Only this app's own demo portal may be filled in. Real programs get a checklist and the official link. */
+export const isDemoPortal = (programId: string, hid = HID) => { const r = repo.get<ProgramRecord>('program', hid, programId); return Boolean(r?.demo && r.url.startsWith('/portal/')); };
+const DONE: AppStatus[] = ['submitted', 'received', 'accepted', 'waitlisted', 'pickup_scheduled'];
+
 export function startApplication(programId: string, hid = HID) {
-  const a = getApp(programId, hid) ?? putApp(newApp(programId, hid), hid);
-  setElf('application', 'working', `Preparing the ${progName(programId)} application`);
+  const rec = repo.get<ProgramRecord>('program', hid, programId); const cur = getApp(programId, hid);
+  if (cur && DONE.includes(cur.status)) return cur; // never apply twice
+  if (!rec || rec.status !== 'open' || ruleVerdict(rec, profile(hid), programs(hid)).verdict === 'not_eligible') throw new Error('This program is not open to your family');
+  const a = cur ?? putApp(newApp(programId, hid), hid);
+  if (isDemoPortal(programId, hid)) void runFill(programId, hid);
+  else setElf('application', 'waiting', `${rec.name}: your checklist is ready. Apply on the official page.`, false, hid);
   return a;
 }
 
-export type AppEvent = 'sign_in_requested' | 'signed_in' | 'fields_filled' | 'submitted';
+// ---------- Form Elf: fill, stop, wait for the parent
+const filling = new Set<string>();
+const formFacts = (hid = HID) => { const h = household(hid); return { zip: h.zip, householdSize: h.ageBands.length + 1, ageBands: h.ageBands }; };
+export async function runFill(programId: string, hid = HID) {
+  if (filling.has(programId)) return; filling.add(programId);
+  const name = progName(programId, hid);
+  try {
+    setAppStatus(programId, 'draft', { fill: { state: 'filling', fields: [], source: 'placeholder', error: null } }, hid);
+    setElf('application', 'working', `Opening ${name} and filling the form`, false, hid);
+    const r = await fillForm(programId, formFacts(hid));
+    if (!getApp(programId, hid)) { await closeForm(programId); return; } // reset while filling
+    setAppStatus(programId, 'waiting_approval', { fill: { state: 'ready', fields: r.fields, source: r.source, error: null } }, hid);
+    requestApproval('submit', programId, 'application', 'app', `The ${name} form is filled in. Nothing is sent until you approve it here.`, false, hid);
+    setElf('application', 'waiting', `${name} is filled in. Review it, then approve or stop.`, false, hid);
+  } catch (e) { fillFailed(programId, e, hid); } finally {
+    filling.delete(programId);
+    if (consentFor(programId, hid)) void submitApproved(programId, hid); // approved while the form was being refilled after a restart
+  }
+}
+function fillFailed(programId: string, e: unknown, hid = HID) {
+  const error = opError(e).split('\n')[0]; if (!getApp(programId, hid)) return;
+  setAppStatus(programId, 'draft', { fill: { state: 'failed', fields: [], source: 'placeholder', error } }, hid);
+  setElf('application', 'error', `Stopped on ${progName(programId, hid)}. Nothing was sent.`, false, hid);
+}
+const consentFor = (programId: string, hid = HID) => repo.list<Approval>('approval', hid).find((a) => a.kind === 'submit' && a.programId === programId && a.status === 'approved' && !a.usedAt);
+const spend = (a: Approval, hid = HID) => { const approval = { ...a, usedAt: now() }; repo.put('approval', hid, a.id, approval); emit({ type: 'approval.resolved', approval }); };
+async function submitApproved(programId: string, hid = HID) {
+  if (filling.has(programId)) return; filling.add(programId);
+  setElf('application', 'working', `You approved. Submitting to ${progName(programId, hid)}`, false, hid);
+  try {
+    if (!(await pressSubmit(programId))) { await fillForm(programId, formFacts(hid)); if (!(await pressSubmit(programId))) throw new Error('The form could not be submitted'); }
+  } catch (e) { const a = consentFor(programId, hid); if (a) { spend(a, hid); fillFailed(programId, e, hid); } } // withdraw an approval that wasn't used
+  finally { filling.delete(programId); }
+}
+/** Called by the portal when someone presses Submit. Returns null, and sends nothing, without the parent's approval. */
+export function portalSubmitted(programId: string, hid = HID): string | null {
+  const a = consentFor(programId, hid); if (!a) return null;
+  spend(a, hid);
+  const confirmation = `BV-${randomBytes(3).toString('hex').toUpperCase()}`;
+  submitted(programId, confirmation, hid); return confirmation;
+}
+
+// There is no 'submitted' event: only the portal can report a submission, and only with the parent's approval.
+export type AppEvent = 'sign_in_requested' | 'signed_in' | 'fields_filled';
 export function applicationEvent(programId: string, event: AppEvent, note = '', simulated?: boolean, hid = HID) {
   const name = progName(programId, hid);
   switch (event) {
@@ -222,23 +348,43 @@ export function applicationEvent(programId: string, event: AppEvent, note = '', 
       setAppStatus(programId, 'your_turn', { yourTurnFields: YOUR_TURN_FIELDS }, hid);
       setElf('application', 'waiting', 'Filled ZIP, household size and age bands. Your turn: identity fields with 1Password.', simulated);
       break;
-    case 'submitted': {
-      const pend = repo.list<Approval>('approval', hid).find((a) => a.kind === 'submit' && a.programId === programId && a.status === 'pending');
-      if (pend) resolveApprovalRecord(pend, 'approved', note || 'Submission received by the portal', hid);
-      submitted(programId, simulated, hid);
-      break;
-    }
   }
   return getApp(programId, hid);
 }
-function submitted(programId: string, simulated?: boolean, hid = HID) {
-  const rec = repo.get<ProgramRecord>('program', hid, programId);
-  setAppStatus(programId, 'submitted', {}, hid);
-  setElf('application', 'done', `Submitted to ${rec?.name ?? programId}`, simulated);
-  setTimeout(() => {
-    setAppStatus(programId, 'received', { pickup: rec?.pickup ?? null }, hid);
-    setElf('followup', 'watching', `Watching ${rec?.name ?? programId} for pickup details`, simulated);
-  }, 2000);
+function submitted(programId: string, confirmation: string, hid = HID) {
+  setAppStatus(programId, 'submitted', { confirmation }, hid);
+  setElf('application', 'done', `Submitted to ${progName(programId, hid)}`, false, hid);
+  setTimeout(() => received(programId, hid), 2000); // recover() finishes this if the server restarts first
+}
+function received(programId: string, hid = HID) {
+  if (getApp(programId, hid)?.status !== 'submitted') return;
+  setAppStatus(programId, 'received', {}, hid);
+  setElf('followup', 'watching', `Watching ${progName(programId, hid)} for the result`, false, hid);
+  void keepRecord(programId, hid);
+}
+/** Saves the confirmation and pickup details to the parent's 1Password. One write at a time, so an item is never created twice. */
+let opWrites: Promise<void> = Promise.resolve();
+function keepRecord(programId: string, hid = HID) {
+  opWrites = opWrites.then(async () => {
+    const a = getApp(programId, hid); if (!a?.confirmation) return;
+    const opSaved = await saveApplication({ itemId: a.opSaved?.itemId, program: progName(programId, hid), status: a.status, confirmation: a.confirmation, pickup: a.pickup, bring: a.docsNeeded });
+    const cur = getApp(programId, hid); if (cur) putApp({ ...cur, opSaved }, hid);
+  }).catch((e) => console.error('[1password]', opError(e)));
+  return opWrites;
+}
+
+/** Run once at startup: picks up work that a restart interrupted. */
+export function recover(hid = HID) {
+  for (const a of repo.list<Application>('application', hid)) {
+    if (a.status === 'submitted') received(a.programId, hid);
+    else if (consentFor(a.programId, hid)) void submitApproved(a.programId, hid);
+    else if (a.fill && (a.fill.state === 'filling' || a.status === 'waiting_approval') && isDemoPortal(a.programId, hid)) void runFill(a.programId, hid);
+  }
+  const hours = Number(process.env.SCOUT_EVERY_HOURS ?? 6);
+  if (hours > 0) setInterval(() => {
+    const last = repo.get<{ lastAt: string }>('job', SHARED, 'scout')?.lastAt; // starts after the first search, and survives restarts
+    if (last && scoutConfigured() && Date.now() - Date.parse(last) > hours * 36e5) runScout('Scheduled check of program pages', hid);
+  }, 5 * 60_000).unref();
 }
 function resolveApprovalRecord(a: Approval, decision: 'approved' | 'denied', note?: string, hid = HID) {
   const approval: Approval = { ...a, status: decision, resolvedAt: now(), note: note ? `${a.note} ${note}.`.trim() : a.note };
@@ -250,15 +396,13 @@ export function resolveApproval(id: string, decision: 'approved' | 'denied', hid
   const r = resolveApprovalRecord(a, decision, undefined, hid);
   const pid = a.programId;
   if (decision === 'denied') {
-    if (pid && a.kind !== 'publish_wish') { setAppStatus(pid, 'draft', {}, hid); setElf('application', 'idle', 'Stopped: you declined. Nothing was sent.'); }
+    if (pid && a.kind !== 'publish_wish') { void closeForm(pid); setAppStatus(pid, 'draft', { fill: null }, hid); setElf('application', 'idle', 'Stopped: you declined. Nothing was sent.'); }
     return r;
   }
   if (a.kind === 'sign_in' && pid) {
-    setAppStatus(pid, 'signed_in', {}, hid);
-    setElf('application', 'working', `Signed in to ${progName(pid)}. Password hidden from elf.`, a.simulated);
-    if (a.simulated) setTimeout(() => applicationEvent(pid, 'fields_filled', '', true, hid), 1500);
+    setElf('application', 'waiting', `You approved. Waiting for ${progName(pid)} to confirm the sign-in.`, false, hid);
   } else if (a.kind === 'submit' && pid) {
-    submitted(pid, a.simulated, hid);
+    void submitApproved(pid, hid);
   } else if (a.kind === 'publish_wish' && pid) {
     approveWish(pid, hid);
   }
@@ -267,26 +411,65 @@ export function resolveApproval(id: string, decision: 'approved' | 'denied', hid
 export function yourTurnDone(applicationId: string, hid = HID) {
   const a = repo.get<Application>('application', hid, applicationId); if (!a) return null;
   const next = putApp({ ...a, status: 'waiting_approval' }, hid);
-  requestApproval('submit', a.programId, 'application', 'grok', `Application Elf is ready to submit ${progName(a.programId)}. Review the summary and approve in Grok Bot.`, a.simulated, hid);
-  setElf('application', 'waiting', 'Waiting for your approval in Grok Bot before submitting', a.simulated);
+  requestApproval('submit', a.programId, 'application', 'app', `${progName(a.programId)} is ready. Nothing is sent until you approve it here.`, a.simulated, hid);
+  setElf('application', 'waiting', 'Waiting for your approval before submitting', a.simulated);
   return next;
 }
 
 // ---------- Follow-up + Second-Chance + late opening
+export const UPDATE_STATUSES: AppStatus[] = ['received', 'accepted', 'waitlisted', 'declined', 'pickup_scheduled'];
 export async function followupUpdate(programId: string, status: AppStatus, pickup: string | null, note: string, simulated?: boolean, hid = HID) {
-  const a = setAppStatus(programId, status, pickup ? { pickup } : {}, hid);
-  const line = note || `${progName(programId)}: ${status.replace(/_/g, ' ')}${pickup ? `. Pickup ${pickup}` : ''}`;
-  setElf('followup', 'done', line, simulated);
-  await notify('No Kid Skipped update', line);
-  return a;
+  const cur = getApp(programId, hid);
+  if (!cur || ![...DONE, 'declined'].includes(cur.status)) throw new Error('No submitted application for this program');
+  if (cur.status === status && (!pickup || cur.pickup === pickup)) return cur; // nothing changed, so no message
+  const a = setAppStatus(programId, status, { ...(pickup ? { pickup: pickup.slice(0, 160) } : {}), ...(simulated ? { simulated: true } : {}) }, hid);
+  const program = progName(programId, hid);
+  const line = (note || `${program}: ${status.replace(/_/g, ' ')}.${pickup ? ` Pickup ${pickup}.` : ''}`).slice(0, 300);
+  setElf('followup', status === 'accepted' ? 'waiting' : 'done', line, simulated, hid);
+  void keepRecord(programId, hid);
+  await alertParent({ programId, program, status, pickup: a.pickup, message: status === 'accepted' ? `${line} Can you pick up? Reply: I'll go, someone else will go, or I can't make it.` : line });
+  return getApp(programId, hid);
+}
+async function alertParent(a: Parameters<typeof notifyParent>[0]) {
+  const r = await notifyParent(a); mem.notify = { channel: r.channel, lastAt: now(), error: r.error }; void emitProof();
+}
+
+/** The parent's answer about pickup, from the app or relayed by Grok Bot. Nothing is sent to the program. */
+export function choosePickup(programId: string, choice: PickupChoice, via: 'app' | 'grok' = 'app', hid = HID) {
+  const a = getApp(programId, hid); const rec = repo.get<ProgramRecord>('program', hid, programId);
+  if (!a || !['accepted', 'pickup_scheduled'].includes(a.status)) throw new Error('Pickup opens once the program selects you');
+  if (choice === 'helper' && rec?.helper_pickup === 'no') throw new Error('This program only hands gifts to the parent who applied');
+  const name = progName(programId, hid);
+  const next = setAppStatus(programId, choice === 'cant' ? 'accepted' : 'pickup_scheduled', {
+    pickupChoice: choice, pickupVia: via,
+    draftMessage: choice === 'cant' ? `Hello, we were selected by ${name}${a.confirmation ? ` (confirmation ${a.confirmation})` : ''}. We can't make the pickup${a.pickup ? ` on ${a.pickup}` : ''}. Is there another time, or should our place go to another family? Thank you.` : null,
+  }, hid);
+  setElf('followup', 'done', choice === 'self' ? `You're picking up from ${name}` : choice === 'helper' ? `Someone else will pick up from ${name}` : `A message to ${name} is ready for you to send`, false, hid);
+  void keepRecord(programId, hid);
+  if (choice === 'cant') runScout('You can’t make that pickup, so I’m looking for another program', hid);
+  return next;
+}
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** Calendar file for pickups written like "Dec 19, 5-7 PM, place". Null when the time can't be read for certain. */
+export function pickupCalendar(programId: string, hid = HID): string | null {
+  const a = getApp(programId, hid); const m = a?.pickup?.match(/^([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{1,2})(?: ?(AM|PM))? ?[-–] ?(\d{1,2}) ?(AM|PM),? ?(.*)$/i);
+  if (!a || !m) return null;
+  const mon = MONTHS.indexOf(m[1].toLowerCase()); if (mon < 0) return null;
+  const h24 = (h: string, ap: string) => (Number(h) % 12) + (/pm/i.test(ap) ? 12 : 0);
+  const d = new Date(); const year = d.getFullYear() + (mon < d.getMonth() ? 1 : 0); const two = (n: number | string) => String(n).padStart(2, '0');
+  const at = (h: number) => `${year}${two(mon + 1)}${two(m[2])}T${two(h)}0000`; const esc = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, ' ');
+  // times without a zone are read as local time, which is where the pickup is
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//No Kid Skipped//EN', 'BEGIN:VEVENT', `UID:${a.id}@nks`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,
+    `DTSTART:${at(h24(m[3], m[4] || m[6]))}`, `DTEND:${at(h24(m[5], m[6]))}`, `SUMMARY:${esc(`Pick up gifts: ${progName(programId, hid)}`)}`, `LOCATION:${esc(m[7])}`,
+    `DESCRIPTION:${esc(`Bring: ${a.docsNeeded.join(', ') || 'nothing listed'}`)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
 export function secondChanceLeads(raw: Partial<Lead>[], simulated?: boolean, hid = HID) {
   const out: Lead[] = [];
   for (const l of raw) {
-    const lead: Lead = { id: String(l.id || rid('lead')), kind: (l.kind as Lead['kind']) || 'late_drive', title: String(l.title || 'Lead'), detail: String(l.detail || ''), url: l.url ?? null, date: l.date ?? null, ...(simulated ? { simulated: true } : {}) };
+    const lead: Lead = { id: String(l.id || rid('lead')), kind: (l.kind as Lead['kind']) || 'late_drive', title: String(l.title || 'Lead'), detail: String(l.detail || ''), url: safeUrl(l.url) || null, date: l.date ?? null, ...(simulated ? { simulated: true } : {}) };
     repo.put('lead', hid, lead.id, lead); emit({ type: 'lead.added', lead }); out.push(lead);
   }
-  setElf('secondchance', 'done', `Found ${repo.list('lead', hid).length} second chances, including Three Kings Day`, simulated);
+  setElf('scout', 'done', `Saved ${out.length} more places to try`, simulated);
   return out;
 }
 export async function setLate(open: boolean, hid = HID) {
@@ -301,33 +484,26 @@ export async function setLate(open: boolean, hid = HID) {
   if (open) {
     const line = 'Bayview Late Signup just opened. Evening pickup, near the T line.';
     setElf('followup', 'done', line, true);
-    await notify('Bayview Late Signup just opened', line);
-    void emitProof();
+    await alertParent({ programId: rec.id, program: rec.name, status: 'open', pickup: rec.pickup, message: line });
   } else setElf('followup', 'watching', 'Watching Bayview Late Signup', true);
 }
 
 // ---------- simulate (demo control): plays one elf step with fixture data, tagged simulated
 export async function simulate(elf: ElfId, hid = HID): Promise<string> {
   switch (elf) {
-    case 'scout': scoutRecords(fxRecords(), true, hid); return 'Scout posted 4 demo records';
+    case 'scout': return runScout(undefined, hid);
     case 'match': return `Match posted ${matchVerdicts(fxVerdicts(), true, hid).length} verdicts`;
     case 'application': {
-      const open = repo.list<Application>('application', hid).find((x) => ['draft', 'signed_in'].includes(x.status));
-      if (!open && !repo.get('program', hid, 'bayview')) return 'No programs yet. Run Scout first.';
-      const a = open ?? getApp('bayview', hid) ?? startApplication('bayview', hid);
-      if (a.status === 'draft') { applicationEvent(a.programId, 'sign_in_requested', '', true, hid); return 'Application Elf asked to sign in'; }
-      if (a.status === 'signed_in') { applicationEvent(a.programId, 'fields_filled', '', true, hid); return 'Application Elf filled safe fields'; }
-      return `Application is ${a.status.replace(/_/g, ' ')}: waiting for the parent`;
+      if (!repo.get('program', hid, 'bayview')) return 'No programs yet. Run Scout first.';
+      startApplication('bayview', hid); return 'Form Elf is on Bayview';
     }
     case 'followup': {
       const a = getApp('bayview', hid);
-      if (a && ['submitted', 'received', 'accepted'].includes(a.status)) {
-        await followupUpdate('bayview', 'pickup_scheduled', 'Dec 19, 5-7 PM, Bayview Rec Center (T line)', 'Bayview accepted you. Pickup Dec 19, 5-7 PM at Bayview Rec Center. Bring photo ID and proof of address.', true, hid);
-        return 'Follow-up scheduled pickup';
-      }
-      setElf('followup', 'watching', 'Checked every program. Nothing changed.', true); return 'Nothing changed';
+      if (a?.status !== 'received') return 'The lottery needs a received Bayview application';
+      await followupUpdate('bayview', 'accepted', 'Dec 19, 5-7 PM, Bayview Rec Center (T line)', 'You were selected in the Bayview lottery.', true, hid);
+      return 'Bayview lottery drawn: selected';
     }
-    case 'secondchance': secondChanceLeads(fxLeads(), true, hid); return 'Second-Chance posted 3 leads';
+    case 'secondchance': await refreshDocuments(hid); return 'Document Elf checked every requirement';
   }
 }
 

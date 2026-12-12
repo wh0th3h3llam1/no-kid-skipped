@@ -8,7 +8,7 @@ db.exec(`PRAGMA journal_mode = WAL;
 CREATE TABLE IF NOT EXISTS kv (kind TEXT NOT NULL, hid TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (kind, hid, id));`);
 
 export type Kind = 'household' | 'child' | 'program' | 'check' | 'verdict' | 'application' | 'approval' | 'elf' | 'lead'
-  | 'wish' | 'order' | 'docshare' | 'masked' | 'summary' | 'demo';
+  | 'wish' | 'order' | 'docshare' | 'masked' | 'summary' | 'demo' | 'document' | 'lesson' | 'job';
 
 const qGet = db.prepare('SELECT data FROM kv WHERE kind = ? AND hid = ? AND id = ?');
 const qList = db.prepare('SELECT data FROM kv WHERE kind = ? AND hid = ? ORDER BY rowid');

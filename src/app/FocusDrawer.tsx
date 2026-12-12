@@ -9,11 +9,11 @@ import { ElfOrb } from '../ui/Elves';
 import { act, AppStatusLine, SimTag, Timeline, Verdict } from './parts';
 
 const ELF_ABOUT: Record<ElfId, { does: string; never: string; feature: string }> = {
-  scout: { does: 'Reads 211, Toys for Tots, Angel Tree, churches, fire stations and school pages. Records deadlines, rules with quotes, pickup details.', never: 'Guesses whether a program is open or who qualifies.', feature: 'Cloud computer and browser, daily routine' },
-  match: { does: 'Compares your non-sensitive facts with each rule and sorts every program.', never: 'Invents or stretches eligibility.', feature: 'Reasoning over shared memory' },
-  application: { does: 'Signs in through 1Password for Agents, fills only safe fields, then hands the rest to you.', never: 'Sees a password, or submits without your approval.', feature: 'Browser actions, 1Password for Agents, approvals' },
-  followup: { does: 'Tracks acceptances, waitlists, pickup times and documents. Sends a short daily update.', never: 'Messages you when nothing changed.', feature: 'Scheduled routine, persistent memory' },
-  secondchance: { does: 'Joins waitlists, finds late and Three Kings Day drives, drafts anonymized wish cards for donors.', never: 'Publishes a wish without your opt-in and a human review.', feature: 'Long-running multi-step work' },
+  scout: { does: 'Searches for programs, records deadlines and rules with quotes, and saves tips for its next search.', never: 'Guesses whether a program is open.', feature: 'Cloud browser on a schedule, with the Grok API as backup' },
+  match: { does: 'Compares each program with your kids’ ages, your area and today’s date.', never: 'Stretches a rule.', feature: 'Explains the result in plain words' },
+  application: { does: 'Signs in with 1Password, fills every box and stops for you.', never: 'Sends a form. Only you can.', feature: 'Can start the form through 1Password for Agents' },
+  followup: { does: 'Tells you when you’re selected and asks who will pick up.', never: 'Accepts or cancels a place for you.', feature: 'Wakes up by webhook and messages your phone' },
+  secondchance: { does: 'Remembers which 1Password item covers each requirement and why it’s needed.', never: 'Keeps or shares what is inside a document.', feature: 'Not used. This stays between the app and 1Password' },
 };
 
 export function FocusDrawer() {
@@ -40,15 +40,14 @@ export function FocusDrawer() {
           <dt>Bring</dt><dd>{p.required_docs.join(', ') || 'Nothing listed'}</dd>
           <dt>Source</dt><dd><a href={p.url} target="_blank" rel="noreferrer">Official page</a>, checked {time(p.checked_at)}</dd>
         </dl>
-        {p.reason_quote && <blockquote className="quote">“{p.reason_quote}”<cite>Quoted by Scout Elf</cite></blockquote>}
+        {p.reason_quote && <blockquote className="quote">“{p.reason_quote}”<cite>{p.quote_verified ? 'Found word for word on the page' : p.demo ? 'Demo quote' : 'Not confirmed on the page yet'}</cite></blockquote>}
         {v && <p><strong>Match Elf:</strong> {v.reason}</p>}
         {c && <p className="small">{c.source === 'xai' ? `xAI check, request ${c.requestId ?? 'id pending'}${c.cached ? ' (cached)' : ''}` : 'Checked by rules only; xAI not configured'}: {c.note}</p>}
         <MaskedEmailField programId={p.id} />
-        <h3 className="h-sm">Shared with this program</h3>
-        <p className="small">ZIP {s.household.zip}, household of {s.household.ageBands.length + 1}, {s.household.ageBands.map((b) => `ages ${b}`).join(' and ')}. Names, birthdates, documents, ID numbers and your story stay in 1Password.</p>
+        <p className="small">Nothing about your family goes to this program until you approve the form.</p>
         {app ? <><p>Application: <AppStatusLine app={app} /></p><Timeline s={s} programId={p.id} /></>
-          : (v?.verdict === 'eligible' && p.status === 'open') ? <button className="btn btn-dark" onClick={() => act('Starting', () => api.startApplication(p.id)).then((ok) => ok && toast('Application Elf is on it'))}>Ask Application Elf to apply</button>
-          : <p className="small">The Application Elf only applies to programs sorted as eligible and open.</p>}
+          : (v?.verdict === 'eligible' && p.status === 'open') ? <button className="btn btn-dark" onClick={() => act('Starting', () => api.startApplication(p.id)).then((ok) => ok && toast('Form Elf is on it'))}>{p.demo ? 'Fill in the form' : 'Prepare a checklist'}</button>
+          : <p className="small">Form Elf only works on programs that are open and fit your family.</p>}
       </Sheet>
     );
   }
@@ -64,11 +63,11 @@ export function FocusDrawer() {
   if (focus?.kind === 'vault') {
     return (
       <Sheet open={open} onClose={close} title="Your 1Password vault">
-        <p>Passwords, one-time codes, documents, IDs and your story live here. The elves never get a key.</p>
-        <p>When the Application Elf needs to sign in, 1Password asks you on your phone, then fills the login itself. The elf gets a signed-in page, sealed.</p>
+        <p>Passwords, one-time codes, documents, your address and your story live here. Grok never receives them.</p>
+        <p>This app reads your details for the few seconds it takes to fill a form, then forgets them.</p>
         <h3 className="h-sm">What this app can see</h3>
         {s.proof.vault.entries.length ? <ul className="plain">{s.proof.vault.entries.map((v) => <li key={v.itemTitle}><strong>{v.itemTitle}</strong>: {v.fieldLabels.join(', ')}</li>)}</ul>
-          : <p className="small">Item names and field labels only, read through a read-only service account. {s.proof.vault.error ?? ''}</p>}
+          : <p className="small">Item names and field labels, read through a limited service account. {s.proof.vault.error ?? ''}</p>}
       </Sheet>
     );
   }

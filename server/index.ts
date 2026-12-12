@@ -24,4 +24,5 @@ if (existsSync('dist/index.html')) {
 }
 
 const port = Number(process.env.PORT || 8787);
-serve({ fetch: app.fetch, port }, () => console.log(`No Kid Skipped on http://localhost:${port}`));
+const { recover } = await import('./core/flows');
+serve({ fetch: app.fetch, port }, () => { console.log(`No Kid Skipped on http://localhost:${port}`); recover(); });

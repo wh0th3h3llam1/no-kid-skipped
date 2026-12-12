@@ -70,7 +70,7 @@ export function Onboarding() {
           </>)}
           {step === 1 && (<>
             <h1>Your kids</h1>
-            <p>Use a nickname, not a legal name. Wishes stay private unless you share them with donors later.</p>
+            <p>Use a nickname, not a legal name. Wishes stay private.</p>
             {kids.map((k, i) => (
               <fieldset key={i} className="kid">
                 <legend>Child {i + 1}</legend>

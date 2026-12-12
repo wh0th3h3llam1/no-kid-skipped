@@ -10,7 +10,7 @@ const prog = (id: string, name: string, status: ProgramRecord['status'], dup: st
 const elves = Object.fromEntries((['scout', 'match', 'application', 'followup', 'secondchance'] as ElfId[]).map((id) => [id, { id, state: 'idle', line: '', at: now() }])) as Snapshot['elves'];
 const snap: Snapshot = {
   household: { zip: '94103', ageBands: ['4-6', '9-11'], incomeBracket: '25_50k', transport: 'transit', pickupPref: 'evening', language: 'en', consentAt: now(), onboarded: true },
-  children: [], programs: [], checks: {}, verdicts: {}, applications: [], approvals: [], elves, leads: [], wishes: [], orders: [], docShares: [], maskedEmails: [], summary: null,
+  children: [], programs: [], checks: {}, verdicts: {}, applications: [], approvals: [], elves, leads: [], wishes: [], orders: [], docShares: [], documents: [], lessons: [], maskedEmails: [], summary: null,
   proof: {} as Snapshot['proof'], demo: { lateOpened: false },
 };
 const q = new URLSearchParams(location.search);

@@ -34,7 +34,7 @@ export function Kids() {
   return (
     <main id="main" className="page">
       <h1>Kids and wishes</h1>
-      <p className="lede">Nicknames only. Wishes stay private until you choose to share one with donors.</p>
+      <p className="lede">Nicknames only. Wishes stay here and never go to the elves.</p>
       {kids.length === 0 && editing !== 'new' && <p className="empty">No kids added yet.</p>}
       <ul className="kid-list">
         {kids.map((k) => (

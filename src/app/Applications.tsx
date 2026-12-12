@@ -1,13 +1,13 @@
 import { useWorld } from '../state/world';
 import { programName, time } from '../ui/format';
-import { ApprovalCard, AppStatusLine, DocShareForm, SimTag, Timeline, YourTurn } from './parts';
+import { ApprovalCard, AppStatusLine, FillStatus, PickupCard, SimTag, Timeline, YourTurn } from './parts';
 import type { AppStatus } from '../../shared/types';
 
 const LANES: { title: string; statuses: AppStatus[] }[] = [
   { title: 'In progress', statuses: ['draft', 'sign_in_requested', 'signed_in', 'your_turn', 'waiting_approval'] },
   { title: 'Applied', statuses: ['submitted', 'received'] },
   { title: 'Waitlisted', statuses: ['waitlisted'] },
-  { title: 'Accepted and pickup', statuses: ['accepted', 'pickup_scheduled'] },
+  { title: 'Selected and pickup', statuses: ['accepted', 'pickup_scheduled'] },
 ];
 
 export function Applications() {
@@ -31,6 +31,7 @@ export function Applications() {
                 <article key={a.id} className="card">
                   <button className="linklike" onClick={() => setFocus({ kind: 'program', id: a.programId })}><strong>{programName(s, a.programId)}</strong></button>
                   <p><AppStatusLine app={a} /> <SimTag on={a.simulated} /></p>
+                  {a.confirmation && <p className="small">Confirmation {a.confirmation}</p>}
                   {a.pickup && <p className="small">Pickup: {a.pickup}</p>}
                   {a.docsNeeded.length > 0 && <p className="small">Bring: {a.docsNeeded.join(', ')}</p>}
                   {a.maskedEmail && <p className="small">Masked email: {a.maskedEmail}</p>}
@@ -41,19 +42,19 @@ export function Applications() {
           );
         })}
       </div>
-      {s.applications.length === 0 && <p className="empty">No applications yet. The Application Elf starts one when a program is sorted as eligible.</p>}
+      {s.applications.length === 0 && <p className="empty">No applications yet. Pick a program in the workshop and Form Elf fills it in.</p>}
       <div className="two-col top-gap">
         <section>
           <h2>Waiting for you</h2>
-          {pending.length === 0 && s.applications.every((a) => a.status !== 'your_turn') && <p className="empty">Nothing waiting.</p>}
+          {pending.length === 0 && s.applications.every((a) => !['your_turn', 'draft', 'signed_in', 'accepted', 'pickup_scheduled'].includes(a.status)) && <p className="empty">Nothing waiting.</p>}
+          {s.applications.map((a) => <PickupCard key={a.id} app={a} s={s} />)}
+          {s.applications.map((a) => <FillStatus key={a.id} app={a} s={s} />)}
           {pending.map((a) => <ApprovalCard key={a.id} a={a} s={s} />)}
           {s.applications.filter((a) => a.status === 'your_turn').map((a) => <YourTurn key={a.id} app={a} s={s} />)}
           {done.length > 0 && <><h3 className="h-sm">Recent decisions</h3>{done.map((a) => <ApprovalCard key={a.id} a={a} s={s} />)}</>}
         </section>
         <section>
-          <h2>Share a document</h2>
-          {s.applications.length ? <DocShareForm programs={s.programs.filter((p) => s.applications.some((a) => a.programId === p.id))} /> : <p className="empty">Documents are shared per application.</p>}
-          {s.applications[0] && <><h3 className="h-sm">Timeline: {programName(s, s.applications[0].programId)}</h3><Timeline s={s} programId={s.applications[0].programId} /></>}
+          {s.applications[0] && <><h2>{programName(s, s.applications[0].programId)}</h2><Timeline s={s} programId={s.applications[0].programId} /></>}
         </section>
       </div>
     </main>

@@ -37,7 +37,7 @@ inboxRoutes.post('/login', async (c) => {
 const form = (msg = '', elf: ElfId = 'scout', json = '') => page('Submit', `<h1>Submit elf work</h1>${msg}
 <form method="post" action="/inbox/submit"><label for="elf">Elf</label><select id="elf" name="elf">${ELVES.map((e) => `<option value="${e}"${e === elf ? ' selected' : ''}>${ELF_NAMES[e]}</option>`).join('')}</select>
 <label for="json">JSON</label><textarea id="json" name="json" spellcheck="false" placeholder='{"records": [ ... ]}'>${esc(json)}</textarea>
-<p class="hint">Scout: {"records": [...]} · Match: {"verdicts": [...]} · Application: {"programId","event"} · Follow-up: {"programId","status","pickup"} · Second-Chance: {"leads": [...]}</p>
+<p class="hint">Scout: {"records": [...], "lessons": [...]} · Match: {"verdicts": [...]} · Form: {"programId","event"} · Notifier: {"programId","status","pickup"} or {"programId","pickupChoice"}</p>
 <button type="submit">Send to the workshop</button></form>
 <form method="post" action="/inbox/logout"><button type="submit">Sign out</button></form>`);
 inboxRoutes.get('/submit', (c) => (signedIn(c) ? c.html(form()) : c.redirect('/inbox/login')));

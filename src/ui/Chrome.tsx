@@ -11,7 +11,7 @@ export function Wordmark() { return <Link to="/" className="wordmark">No Kid Ski
 
 export function AppHeader({ onProof }: { onProof?: () => void }) {
   const connected = useWorld((s) => s.connected);
-  const links: [string, string][] = [['/app', 'Workshop'], ['/app/applications', 'Applications'], ['/app/kids', 'Kids'], ['/app/second-chance', 'Second chance'], ['/app/privacy', 'Privacy']];
+  const links: [string, string][] = [['/app', 'Workshop'], ['/app/applications', 'Applications'], ['/app/kids', 'Kids'], ['/app/documents', 'Documents'], ['/app/privacy', 'Privacy']];
   return (
     <header className="topbar">
       <Wordmark />
@@ -33,7 +33,6 @@ export function PublicHeader() {
     <header className="topbar">
       <Wordmark />
       <nav aria-label="Site">
-        <NavLink to="/give" className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>Give a gift</NavLink>
         <NavLink to="/app" className="nav-link">Parent workshop</NavLink>
       </nav>
       <div className="topbar-end"><span className="chip">Demo data</span><MotionToggle /></div>

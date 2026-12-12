@@ -45,7 +45,7 @@ export function Privacy() {
       </section>
       <section className="card">
         <h2 className="h-md">What this app sees in 1Password</h2>
-        <p className="small">Item names and field labels, through a read-only service account on one vault. Never values.</p>
+        <p className="small">Through a limited service account on one vault. Name, address, phone and story are read only while a form is being filled, and are never saved or sent to Grok. Confirmations are saved to a separate vault.</p>
         {s.proof.vault.entries.length ? <ul className="plain">{s.proof.vault.entries.map((e) => <li key={e.itemTitle}><strong>{e.itemTitle}</strong>: {e.fieldLabels.join(', ') || 'no labelled fields'}</li>)}</ul>
           : <p className="empty">Not connected{s.proof.vault.error ? `: ${s.proof.vault.error}` : ''}.</p>}
       </section>

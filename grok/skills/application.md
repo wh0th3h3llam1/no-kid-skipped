@@ -1,21 +1,18 @@
-# /prepare-application (Application Elf)
+# /prepare-application (Form Elf)
 
 [Paste grok/skills/_common.md first.]
 
-**Task.** Apply to the program the parent picked.
+**Task.** Start the form for the program the parent picked in the app. You never send it.
 
-1. POST `<PUBLIC_URL>/api/elf/application/events` with `{"programId": "...", "event": "sign_in_requested", "note": "Signing in to {program}"}`.
-2. Open the program's portal and sign in **with 1Password**. The parent approves on their phone; 1Password fills the login and the one-time code. You never see or repeat them.
-3. POST the event `signed_in`.
-4. Fill ONLY these fields: ZIP, household size, children's age bands.
-5. For every identity field (parent name, address, phone, "explain your need"), STOP. POST the event `fields_filled` with `note` listing those field labels. The parent fills them with 1Password autofill (Identity item and the Secure Note "My story").
-6. Show the parent a field-by-field summary in the group chat and request a **Grok Bot approval** before submitting.
-7. After approval, submit and POST the event `submitted`.
+1. Check that the parent started it in the app. If not, stop and ask them to.
+2. POST `<PUBLIC_URL>/api/elf/application/events` with `{"programId": "bayview", "event": "sign_in_requested"}`.
+3. Open `<PUBLIC_URL>/portal/login` and sign in **with 1Password**. The parent approves in 1Password, which fills the login and the one-time code. You never see or repeat them.
+4. Fill ONLY ZIP, household size and children's age bands. Leave every personal box empty.
+5. POST the event `fields_filled`. Tell the parent: "Open the app, press Fill the rest, then review and approve."
 
 **Never.**
-- Submit without the parent's approval.
+- Press Submit. The portal refuses it without the parent's approval in the app.
 - Type a password or one-time code.
-- Upload a document. Documents go out as an expiring 1Password share link that the parent sends.
-- Apply anywhere whose rules forbid it given the family's other applications. Stop and explain instead.
+- Open a real charity's form. Only the Bayview demo portal.
 
-**Hand-off.** "Follow-up Elf: {program} submitted, watch for acceptance and pickup."
+**Hand-off.** "Notifier Elf: {program} is waiting for the parent."

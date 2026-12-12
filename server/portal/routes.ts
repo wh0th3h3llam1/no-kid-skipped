@@ -5,12 +5,11 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { randomBytes } from 'node:crypto';
 import { authenticator } from 'otplib';
 import * as F from '../core/flows';
-import { repo } from '../core/db';
 
 authenticator.options = { window: 1 };
 type Stage = 'otp' | 'in';
 const sessions = new Map<string, { stage: Stage; at: number }>();
-const portalSubmissions: { at: string; zip: string; householdSize: string; ageBands: string[]; identityProvided: boolean }[] = [];
+const portalSubmissions: { programId: string; confirmation: string; at: string; zip: string; householdSize: string; ageBands: string[]; identityProvided: boolean }[] = [];
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
 const page = (title: string, inner: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -33,6 +32,8 @@ fieldset{border:1px solid var(--line);margin-top:18px;padding:12px 14px}legend{f
 const sess = (c: Context) => { const id = getCookie(c, 'portal_sid'); return id ? sessions.get(id) ?? null : null; };
 const startSess = (c: Context, stage: Stage) => { const id = randomBytes(16).toString('hex'); sessions.set(id, { stage, at: Date.now() }); setCookie(c, 'portal_sid', id, { httpOnly: true, sameSite: 'Lax', path: '/portal' }); };
 const setStage = (c: Context, stage: Stage) => { const id = getCookie(c, 'portal_sid'); if (id && sessions.has(id)) sessions.set(id, { stage, at: Date.now() }); };
+
+const programOf = (id: unknown) => { const p = String(id || 'bayview'); return F.isDemoPortal(p) ? p : 'bayview'; };
 
 export const portalRoutes = new Hono();
 portalRoutes.get('/', (c) => c.redirect('/portal/login'));
@@ -66,22 +67,22 @@ portalRoutes.post('/otp', async (c) => {
   const code = String((await c.req.parseBody()).code || '').replace(/\s/g, '');
   if (!/^\d{6}$/.test(code) || !authenticator.check(code, process.env.PORTAL_TOTP_SECRET!)) return c.redirect('/portal/otp?e=1');
   setStage(c, 'in'); F.markPortal('totp');
-  // Real evidence of a 1Password-filled sign-in: resolve the pending sign-in approval and advance the application.
-  if (!repo.get('program', F.HID, 'bayview')) { /* portal used before Scout ran: still fine */ }
-  else { if (!F.getApp('bayview')) F.startApplication('bayview'); F.applicationEvent('bayview', 'signed_in', 'Portal confirmed the login and one-time code'); }
   return c.redirect('/portal/apply');
 });
 
 portalRoutes.get('/apply', (c) => {
   const s = sess(c); if (!s || s.stage !== 'in') return c.redirect('/portal/login');
+  const programId = programOf(c.req.query('program'));
+  // Real evidence of a completed sign-in: the login and one-time code both passed.
+  if (['draft', 'sign_in_requested'].includes(F.getApp(programId)?.status ?? '')) F.applicationEvent(programId, 'signed_in', 'Portal confirmed the login and one-time code');
   return c.html(page('Apply', `<h1>Holiday toy application</h1><p class="ok">Signed in.</p>
-<form method="post" action="/portal/apply">
+<form id="application-form" method="post" action="/portal/apply"><input type="hidden" name="program" value="${esc(programId)}">
 <fieldset><legend>Household</legend>
 <label for="zip">ZIP code</label><input id="zip" name="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" required>
 <label for="hh">Household size</label><input id="hh" name="household_size" inputmode="numeric" required>
 <label for="ages">Children's age bands</label><input id="ages" name="age_bands" placeholder="e.g. 4-6, 9-11" required></fieldset>
 <fieldset><legend>Parent provides with 1Password autofill</legend>
-<p class="hint">These are filled by the parent, never by an assistant.</p>
+<p class="hint">Filled from 1Password. Nothing is sent until the parent approves.</p>
 <label for="name">Parent full name</label><input id="name" name="name" autocomplete="name">
 <label for="addr">Home address</label><input id="addr" name="address" autocomplete="street-address">
 <label for="tel">Phone</label><input id="tel" name="phone" type="tel" autocomplete="tel">
@@ -93,18 +94,19 @@ portalRoutes.get('/apply', (c) => {
 portalRoutes.post('/apply', async (c) => {
   const s = sess(c); if (!s || s.stage !== 'in') return c.redirect('/portal/login');
   const f = await c.req.parseBody();
+  const programId = programOf(f.program); const confirmation = F.portalSubmitted(programId);
+  if (!confirmation) return c.html(page('Approval needed', `<h1>The parent has not approved this</h1><p class="err" role="alert">Nothing was submitted.</p><p>The parent approves it in No Kid Skipped first.</p>`), 403);
   // Identity values are never stored: only whether they were provided.
-  portalSubmissions.push({ at: new Date().toISOString(), zip: String(f.zip || '').slice(0, 5), householdSize: String(f.household_size || '').slice(0, 3),
+  portalSubmissions.push({ programId, confirmation, at: new Date().toISOString(), zip: String(f.zip || '').slice(0, 5), householdSize: String(f.household_size || '').slice(0, 3),
     ageBands: String(f.age_bands || '').split(/[,;]/).map((x) => x.trim()).filter(Boolean).slice(0, 6), identityProvided: Boolean(f.name && f.address) });
-  if (repo.get('program', F.HID, 'bayview')) { if (!F.getApp('bayview')) F.startApplication('bayview'); F.applicationEvent('bayview', 'submitted', 'Submission received by the portal'); }
   return c.redirect('/portal/status');
 });
 
 portalRoutes.get('/status', (c) => {
-  const s = sess(c); if (!s) return c.redirect('/portal/login');
-  const last = portalSubmissions[portalSubmissions.length - 1];
+  const s = sess(c); if (!s || s.stage !== 'in') return c.redirect('/portal/login');
+  const last = portalSubmissions[portalSubmissions.length - 1]; const app = last ? F.getApp(last.programId) : null; const picked = app && ['accepted', 'pickup_scheduled'].includes(app.status);
   return c.html(page('Status', `<h1>Application status</h1>${last ? `<p class="ok">Received (demo) on ${esc(new Date(last.at).toLocaleString('en-US'))}.</p>
-<p>Pickup: December 19, 5 to 7 PM, Bayview Rec Center. Bring photo ID and proof of address.</p>` : '<p>No application yet.</p>'}
+<p>Confirmation ${esc(last.confirmation)}.</p><p>${picked ? `Selected. Pickup: ${esc(app.pickup ?? 'to be announced')}. Bring photo ID and proof of address.` : 'The drawing has not happened yet.'}</p>` : '<p>No application yet.</p>'}
 <form method="post" action="/portal/logout"><button type="submit">Sign out</button></form>`));
 });
 portalRoutes.post('/logout', (c) => { const id = getCookie(c, 'portal_sid'); if (id) sessions.delete(id); deleteCookie(c, 'portal_sid', { path: '/portal' }); return c.redirect('/portal/login'); });

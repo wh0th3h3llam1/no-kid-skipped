@@ -15,6 +15,7 @@ const tok = (n = 24) => randomBytes(n).toString('base64url');
 const wanted = {
   ELF_TOKEN_SCOUT: () => tok(), ELF_TOKEN_MATCH: () => tok(), ELF_TOKEN_APPLICATION: () => tok(), ELF_TOKEN_FOLLOWUP: () => tok(), ELF_TOKEN_SECONDCHANCE: () => tok(),
   SESSION_SECRET: () => tok(32),
+  PARENT_PASSCODE: () => tok(9),
   PORTAL_USER: () => 'parent.demo@bayview-portal.example',
   PORTAL_PASSWORD: () => tok(18),
   PORTAL_TOTP_SECRET: () => authenticator.generateSecret(),

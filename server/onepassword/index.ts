@@ -2,11 +2,12 @@
 // HARD RULE: returns item titles, categories and field LABELS only. Field values are never stored, logged or returned:
 // the SDK hands us whole items, and we copy out `title` and discard the rest immediately.
 import { existsSync, readFileSync } from 'node:fs';
+import { opClient } from './family';
 import type { VaultIndexEntry } from '../../shared/types';
 
 type Result = { source: 'service_account' | 'unavailable'; entries: VaultIndexEntry[]; error: string | null };
 let cached: { at: number; value: Result } | null = null;
-const TTL = 60_000;
+const TTL = 15 * 60_000; // each refresh reads every item, and accounts have a daily request limit
 
 const CATEGORY_LABEL: Record<string, string> = {
   Login: 'Login', SecureNote: 'Secure Note', Identity: 'Identity', Document: 'Document', Password: 'Password', CreditCard: 'Credit Card',
@@ -18,8 +19,7 @@ export async function listVaultLabels(): Promise<Result> {
   if (!token) return remember({ source: 'unavailable', entries: [], error: 'OP_SERVICE_ACCOUNT_TOKEN not set (create a read-only service account for the Holiday Help vault)' });
   const vaultName = process.env.OP_VAULT_NAME || 'Holiday Help';
   try {
-    const { createClient } = await import('@1password/sdk');
-    const client = await createClient({ auth: token, integrationName: 'No Kid Skipped', integrationVersion: '1.0.0' });
+    const client = await opClient();
     const vaults = await client.vaults.list();
     const vault = vaults.find((v) => v.title === vaultName);
     if (!vault) return remember({ source: 'unavailable', entries: [], error: `Vault "${vaultName}" not visible to this service account` });
@@ -45,7 +45,7 @@ function remember(value: Result): Result { cached = { at: Date.now(), value }; r
 export function opRunStatus(): { active: boolean; note: string } {
   // `npm run start:op` sets OP_RUN_ACTIVE=1 inside the op run subprocess, so it can only be present when op run launched us.
   if (process.env.OP_RUN_ACTIVE === '1') {
-    const injected = ['XAI_API_KEY', 'OP_SERVICE_ACCOUNT_TOKEN', 'STRIPE_SECRET_KEY', 'RESEND_API_KEY'].filter((k) => process.env[k]);
+    const injected = ['XAI_API_KEY', 'OP_SERVICE_ACCOUNT_TOKEN', 'GROK_BOT_WEBHOOK_URL'].filter((k) => process.env[k]);
     return { active: true, note: `Started with op run from the 1Password Environment. Injected: ${injected.join(', ') || 'none yet'}. Values are masked in op run output.` };
   }
   if (process.env.OP_SERVICE_ACCOUNT_TOKEN) return { active: false, note: 'A service account token is present, but the server was not started with npm run start:op.' };

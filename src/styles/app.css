@@ -247,3 +247,32 @@ label.radio input, label.check input { width: auto; min-height: 0; accent-color:
   .landing .stop:nth-of-type(even) { justify-content: flex-start; }
 }
 @media (max-width: 600px) { .lanes { grid-template-columns: minmax(0, 1fr); } .topbar-end .chip { display: none; } }
+
+/* Parent sign-in */
+.gate { min-height: 80vh; display: grid; place-items: center; }
+.gate-card { display: grid; gap: var(--s2); max-width: 420px; }
+.gate-card > * { margin: 0; }
+.gate-card label { margin-top: var(--s4); }
+.gate-card .btn { justify-content: center; margin-top: var(--s3); }
+/* Filled form preview */
+.form-shot { display: block; margin: var(--s3) 0; }
+.form-shot img { display: block; width: 100%; max-height: 300px; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+/* Pickup */
+.pickup-card { padding: var(--s4); margin: var(--s4) 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--snow); }
+.pickup-card h3 { margin: 0; }
+.pickup-kicker { margin: 0 0 var(--s2); }
+.pickup-card p { margin: var(--s2) 0; }
+.pickup-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--s2); margin: var(--s3) 0; }
+.pickup-choice { display: grid; gap: 4px; align-content: start; text-align: left; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.pickup-choice:hover:not(:disabled) { border-color: currentColor; }
+.pickup-choice[aria-pressed="true"] { border-color: var(--holly); box-shadow: inset 0 0 0 1px var(--holly); }
+.pickup-choice:disabled { opacity: .6; cursor: not-allowed; }
+/* Documents */
+.doc-list, .lessons { list-style: none; padding: 0; margin: var(--s4) 0; }
+.doc-list li { display: grid; grid-template-columns: 20px 1fr minmax(200px, 260px); gap: var(--s3); align-items: start; padding: var(--s4) 0; border-top: 1px solid var(--line); }
+.doc-list li.has > svg { color: var(--holly); } .doc-list li.needs > svg { color: var(--red); }
+.doc-what > * { margin: 0 0 4px; }
+.doc-item select { width: 100%; }
+.lessons li { padding: var(--s3) 0; border-top: 1px solid var(--line); } .lessons p { margin: 0; }
+@media (max-width: 640px) { .doc-list li { grid-template-columns: 20px 1fr; } .doc-item { grid-column: 2; } }
+.pickup-next .btn { margin-top: var(--s2); }

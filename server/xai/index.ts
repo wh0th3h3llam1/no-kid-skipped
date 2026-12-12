@@ -29,7 +29,7 @@ export async function modelCheck(): Promise<{ model: string | null; available: s
   try {
     const available: string[] = [];
     for await (const m of c.models.list()) available.push(m.id);
-    const wanted = process.env.XAI_MODEL;
+    const wanted = process.env.XAI_MODEL || 'grok-4.7';
     let model: string | null = null;
     if (wanted && available.includes(wanted)) model = wanted;
     else {
@@ -37,7 +37,7 @@ export async function modelCheck(): Promise<{ model: string | null; available: s
       const anyGrok = available.filter((id) => /^grok/.test(id) && !/image|vision|imagine|embed/i.test(id)).sort().reverse();
       model = grok4[0] ?? anyGrok[0] ?? available[0] ?? null;
     }
-    resolvedModel = model; proof.model = model; proof.error = wanted && model !== wanted ? `XAI_MODEL "${wanted}" not listed; using ${model}` : null;
+    resolvedModel = model; proof.model = model; proof.error = process.env.XAI_MODEL && model !== wanted ? `XAI_MODEL "${wanted}" not listed; using ${model}` : null;
     return { model, available, error: proof.error };
   } catch (e) {
     const msg = errMsg(e); proof.error = msg; return { model: null, available: [], error: msg };
@@ -52,7 +52,7 @@ async function model(): Promise<string | null> {
 
 function errMsg(e: unknown): string {
   const any = e as { status?: number; message?: string };
-  const m = (any?.message || String(e)).replace(/xai-[A-Za-z0-9]+/g, 'xai-***'); // never echo a key
+  const m = (any?.message || String(e)).replace(/(xai-|grok_)[A-Za-z0-9_]+/g, '$1***'); // never echo a key
   return any?.status ? `HTTP ${any.status}: ${m.slice(0, 160)}` : m.slice(0, 160);
 }
 

@@ -5,14 +5,16 @@ Five Grok Bot elves find, match, apply, follow up and find second chances for ho
 ## Run it
 ```bash
 npm install
-npm run secrets:init      # writes .env.local with demo-only tokens (names printed, values never)
+npm run secrets:init      # writes .env.local with demo-only tokens (names printed, values never). PARENT_PASSCODE in it signs you in
+npm run op:items          # optional: adds the made-up family items to 1Password
+node tests/agents.mjs     # checks every agent and the parent-approval rule
 npm run dev               # API :8787 + web :5173
 ```
 
 Demo / judging build, with secrets from 1Password:
 ```bash
 npm run build
-OP_ENVIRONMENT_ID=<your Environment ID> npm run start:op   # op run injects XAI_API_KEY, STRIPE_*, OP_SERVICE_ACCOUNT_TOKEN
+npm run start:op -- <your Environment ID>   # op run injects XAI_API_KEY, OP_SERVICE_ACCOUNT_TOKEN, GROK_BOT_WEBHOOK_*
 npm run tunnel            # public URL for Grok Bot's cloud browser
 ```
 
@@ -30,7 +32,7 @@ npm run tunnel            # public URL for Grok Bot's cloud browser
 2. Approve sign-in on your phone (1Password), then fill your turn with autofill, then approve the submit (Grok Bot).
 3. Open Bayview Late Signup, and Follow-up alerts you.
 4. Second-Chance publishes a wish. A donor buys it on `/give`.
-5. Open Proof to show the xAI request id, `op run` status, leak check, vault labels and Stripe session.
+5. Open Proof to show the xAI request id, `op run` status, leak check, vault labels and Grok Bot alerts.
 
 Reset: `npm run demo:reset`. Leak check: `npm run leakcheck`.
 
