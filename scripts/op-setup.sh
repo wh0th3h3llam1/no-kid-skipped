@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# One-shot 1Password setup for No Kid Skipped. Run from the repo root AFTER `op whoami` works:
+#   bash scripts/op-setup.sh
+# Creates: vault "Holiday Help" + synthetic items, service account (read-only), Environment "no-kid-skipped" + all secrets.
+# Secret values are piped as JSON on stdin (never on the command line, never printed).
+set -euo pipefail
+
+VAULT="Holiday Help"
+ENV_NAME="no-kid-skipped"
+PUBLIC_URL="${PUBLIC_URL:-https://put-affordable-san-mile.trycloudflare.com}"
+
+op whoami >/dev/null || { echo "Sign in first: turn on Settings > Developer > Integrate with 1Password CLI, then run op whoami."; exit 1; }
+[ -f .env.local ] || npm run secrets:init
+set -a; . ./.env.local; set +a
+
+json() { python3 -c 'import json,sys; print(json.dumps({"value": sys.argv[1]}))' "$1"; }
+
+echo "1/5 Vault"
+op vault get "$VAULT" >/dev/null 2>&1 || op vault create "$VAULT" >/dev/null
+
+echo "2/5 Items (synthetic data only)"
+TOTP_URI="otpauth://totp/Bayview%20Portal%20(demo):${PORTAL_USER}?secret=${PORTAL_TOTP_SECRET}&issuer=Bayview%20Portal%20(demo)"
+python3 - "$PORTAL_USER" "$PORTAL_PASSWORD" "$TOTP_URI" "$PUBLIC_URL" > /tmp/nks-portal.json <<'PY'
+import json,sys
+u,p,t,url=sys.argv[1:]
+print(json.dumps({"title":"Bayview Holiday Toy Portal (demo)","category":"LOGIN","urls":[{"href":url+"/portal/login","primary":True}],
+ "fields":[{"id":"username","type":"STRING","purpose":"USERNAME","label":"username","value":u},
+           {"id":"password","type":"CONCEALED","purpose":"PASSWORD","label":"password","value":p},
+           {"id":"totp","type":"OTP","label":"one-time password","value":t}]}))
+PY
+op item create --vault "$VAULT" --template /tmp/nks-portal.json >/dev/null; rm -f /tmp/nks-portal.json
+
+python3 - "$INBOX_USER" "$INBOX_PASSWORD" "$PUBLIC_URL" > /tmp/nks-inbox.json <<'PY'
+import json,sys
+u,p,url=sys.argv[1:]
+print(json.dumps({"title":"No Kid Skipped elf inbox","category":"LOGIN","urls":[{"href":url+"/inbox/login","primary":True}],
+ "fields":[{"id":"username","type":"STRING","purpose":"USERNAME","label":"username","value":u},
+           {"id":"password","type":"CONCEALED","purpose":"PASSWORD","label":"password","value":p}]}))
+PY
+op item create --vault "$VAULT" --template /tmp/nks-inbox.json >/dev/null; rm -f /tmp/nks-inbox.json
+
+op item create --vault "$VAULT" --category Identity --title "Family profile (demo)" \
+  "first name=Jordan" "last name=Example" "address=100 Demo Street, San Francisco, CA" "phone=555-0100" >/dev/null
+op item create --vault "$VAULT" --category "Secure Note" --title "My story" \
+  "notesPlain=DEMO: I work two part-time jobs and want my two kids to have something to open this year." >/dev/null
+printf 'SYNTHETIC DEMO DOCUMENT\nProof of address for a fictional family, ZIP 94103.\n' > /tmp/proof-of-address.txt
+printf 'SYNTHETIC DEMO DOCUMENT\nReport card for a fictional child, grade 4.\n' > /tmp/report-card.txt
+op document create /tmp/proof-of-address.txt --vault "$VAULT" --title "Proof of address (synthetic)" >/dev/null
+op document create /tmp/report-card.txt --vault "$VAULT" --title "Report card (synthetic)" >/dev/null
+rm -f /tmp/proof-of-address.txt /tmp/report-card.txt
+
+echo "3/5 Environment"
+ENV_ID=$(op environment create "$ENV_NAME" --format=json | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+
+put() { json "$2" | op environment secret create "$1" - --environment "$ENV_ID" >/dev/null; }
+for k in ELF_TOKEN_SCOUT ELF_TOKEN_MATCH ELF_TOKEN_APPLICATION ELF_TOKEN_FOLLOWUP ELF_TOKEN_SECONDCHANCE SESSION_SECRET PORTAL_USER PORTAL_PASSWORD PORTAL_TOTP_SECRET INBOX_USER INBOX_PASSWORD; do
+  put "$k" "${!k}"
+done
+put OP_VAULT_NAME "$VAULT"
+
+echo "4/5 Service account (read-only on $VAULT); token goes straight into the Environment"
+SA_TOKEN=$(op service-account create "nks-backend" --vault "$VAULT:read_items" --raw)
+put OP_SERVICE_ACCOUNT_TOKEN "$SA_TOKEN"; unset SA_TOKEN
+
+echo "5/5 API keys (typing is hidden; press Enter to skip optional ones)"
+read -rsp "  XAI_API_KEY (required): " V; echo; [ -n "$V" ] && put XAI_API_KEY "$V"
+read -rsp "  STRIPE_SECRET_KEY (test, optional): " V; echo; [ -n "$V" ] && put STRIPE_SECRET_KEY "$V"
+read -rsp "  STRIPE_PUBLISHABLE_KEY (test, optional): " V; echo; [ -n "$V" ] && put STRIPE_PUBLISHABLE_KEY "$V"
+unset V
+
+echo
+echo "Done. Environment ID (not secret, send this to Claude): $ENV_ID"
+echo "Next: export OP_ENVIRONMENT_ID=$ENV_ID && npm run start:op"
+echo "Then delete the local copy: rm .env.local data/portal-totp-qr.png"
