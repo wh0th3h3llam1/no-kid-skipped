@@ -9,7 +9,22 @@ VAULT="Holiday Help"
 ENV_NAME="no-kid-skipped"
 PUBLIC_URL="${PUBLIC_URL:-https://put-affordable-san-mile.trycloudflare.com}"
 
-op whoami >/dev/null || { echo "Sign in first: turn on Settings > Developer > Integrate with 1Password CLI, then run op whoami."; exit 1; }
+# Sign-in: uses the 1Password app integration if on; otherwise signs in here.
+# Optional env vars (not secret enough to matter alone): OP_ADDRESS, OP_EMAIL, OP_SECRET_KEY. The password is always typed at 1Password's own prompt.
+if ! op whoami >/dev/null 2>&1; then
+  OP_ADDRESS="${OP_ADDRESS:-my.1password.com}"
+  [ -n "${OP_EMAIL:-}" ] || read -rp "1Password email: " OP_EMAIL
+  if ! op account list 2>/dev/null | grep -q "$OP_EMAIL"; then
+    if [ -n "${OP_SECRET_KEY:-}" ]; then
+      op account add --address "$OP_ADDRESS" --email "$OP_EMAIL" --secret-key "$OP_SECRET_KEY" --shorthand nks
+    else
+      op account add --address "$OP_ADDRESS" --email "$OP_EMAIL" --shorthand nks
+    fi
+  fi
+  eval "$(op signin --account "$OP_ADDRESS")"
+  op whoami >/dev/null || { echo "Sign-in failed. Check the password, or turn on 1Password > Settings > Developer > Integrate with 1Password CLI."; exit 1; }
+fi
+unset OP_SECRET_KEY
 [ -f .env.local ] || npm run secrets:init
 set -a; . ./.env.local; set +a
 
@@ -54,7 +69,7 @@ ENV_ID=$(op environment create "$ENV_NAME" --format=json | python3 -c 'import js
 
 put() { json "$2" | op environment secret create "$1" - --environment "$ENV_ID" >/dev/null; }
 for k in ELF_TOKEN_SCOUT ELF_TOKEN_MATCH ELF_TOKEN_APPLICATION ELF_TOKEN_FOLLOWUP ELF_TOKEN_SECONDCHANCE SESSION_SECRET PORTAL_USER PORTAL_PASSWORD PORTAL_TOTP_SECRET INBOX_USER INBOX_PASSWORD; do
-  put "$k" "${!k}"
+  [ -n "${!k:-}" ] && put "$k" "${!k}"
 done
 put OP_VAULT_NAME "$VAULT"
 
