@@ -30,7 +30,7 @@ export function Privacy() {
     await act('Export', async () => {
       const data = await api.exportData();
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-      const a = document.createElement('a'); a.href = url; a.download = 'no-kid-skipped-export.json'; a.click(); URL.revokeObjectURL(url);
+      const a = document.createElement('a'); a.href = url; a.download = 'wishrelay-export.json'; a.click(); URL.revokeObjectURL(url);
     });
   };
 
@@ -45,7 +45,7 @@ export function Privacy() {
       </section>
       <section className="card">
         <h2 className="h-md">What this app sees in 1Password</h2>
-        <p className="small">Item names and field labels, through a read-only service account on one vault. Never values.</p>
+        <p className="small">Through a limited service account on one vault. Your documents are in another vault it can't open, so the elves only get a list of names. Name, address, phone and story are read only while a form is being filled, and are never saved or sent to Grok. Confirmations are saved to a separate vault.</p>
         {s.proof.vault.entries.length ? <ul className="plain">{s.proof.vault.entries.map((e) => <li key={e.itemTitle}><strong>{e.itemTitle}</strong>: {e.fieldLabels.join(', ') || 'no labelled fields'}</li>)}</ul>
           : <p className="empty">Not connected{s.proof.vault.error ? `: ${s.proof.vault.error}` : ''}.</p>}
       </section>

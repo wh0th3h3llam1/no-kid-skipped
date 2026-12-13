@@ -1,15 +1,22 @@
 // SHARED CONTRACT. Owner: lead. All HTTP calls from the browser go through here.
 import { useEffect } from 'react';
 import { useWorld } from './world';
-import type { Snapshot, WorldEvent, Household, Child, PublicWish, Gift, Proof } from '../../shared/types';
+import type { Snapshot, WorldEvent, Household, Child, PublicWish, Gift, Proof, PickupChoice, DocMemory } from '../../shared/types';
 
 async function j<T>(method: string, url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
-  if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(`${method} ${url} → ${r.status} ${t.slice(0, 200)}`); }
+  if (!r.ok) { const t = await r.text().catch(() => ''); let m = ''; try { m = JSON.parse(t).error; } catch { /* not JSON */ } throw new Error(m || `${method} ${url} → ${r.status} ${t.slice(0, 200)}`); }
   return r.status === 204 ? (undefined as T) : r.json();
 }
 
 export const api = {
+  session: () => j<{ signedIn: boolean }>('GET', '/api/session'),
+  signIn: (passcode: string) => j<{ signedIn: boolean }>('POST', '/api/session', { passcode }),
+  signOut: () => j<void>('DELETE', '/api/session'),
+  runScout: () => j<{ message: string }>('POST', '/api/scout/run'),
+  choosePickup: (programId: string, choice: PickupChoice) => j<void>('POST', `/api/applications/${programId}/pickup`, { choice }),
+  documentOptions: () => j<string[]>('GET', '/api/documents/options'),
+  chooseDocument: (id: string, itemTitle: string | null) => j<DocMemory>('PUT', `/api/documents/${id}`, { itemTitle }),
   snapshot: () => j<Snapshot>('GET', '/api/snapshot'),
   proof: () => j<Proof>('GET', '/api/proof'),
   saveHousehold: (h: Partial<Household>) => j<Household>('PUT', '/api/household', h),
@@ -33,18 +40,17 @@ export const api = {
   admin: {
     late: (open: boolean) => j<void>('POST', '/api/admin/late', { open }),
     reset: () => j<void>('POST', '/api/admin/reset'),
-    simulate: (elf: string) => j<void>('POST', `/api/admin/simulate/${elf}`),
+    simulate: (elf: string) => j<{ message: string }>('POST', `/api/admin/simulate/${elf}`),
     approveWish: (id: string) => j<void>('POST', `/api/admin/wishes/${id}/approve`),
   },
 };
 
 /** Mount once at the app root: loads the snapshot, then streams WorldEvents over SSE (falls back to polling). */
 export function useWorldSync() {
-  const { setSnapshot, apply, setConnected } = useWorld.getState();
+  const { setSnapshot, apply, setConnected, setSignedIn } = useWorld.getState();
   useEffect(() => {
     let es: EventSource | null = null; let poll: number | undefined; let dead = false;
     const load = () => api.snapshot().then((s) => !dead && setSnapshot(s)).catch(() => {});
-    load();
     const open = () => {
       es = new EventSource('/api/events');
       es.onopen = () => setConnected(true);
@@ -53,7 +59,7 @@ export function useWorldSync() {
       };
       es.onerror = () => { setConnected(false); es?.close(); if (!poll) poll = window.setInterval(load, 3000); window.setTimeout(() => { if (!dead) { clearInterval(poll); poll = undefined; open(); } }, 5000); };
     };
-    open();
+    api.session().then((s) => { if (dead) return; setSignedIn(s.signedIn); if (s.signedIn) { load(); open(); } }).catch(() => !dead && setSignedIn(false));
     return () => { dead = true; es?.close(); clearInterval(poll); };
   }, []);
 }

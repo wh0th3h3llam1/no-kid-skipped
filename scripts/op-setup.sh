@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# One-shot 1Password setup for No Kid Skipped. Run from the repo root AFTER `op whoami` works:
+# One-shot 1Password setup for WishRelay. Run from the repo root AFTER `op whoami` works:
 #   bash scripts/op-setup.sh
-# Creates: vault "Holiday Help" + synthetic items, service account (read-only), Environment "no-kid-skipped" + all secrets.
+# Creates: vault "Holiday Help" + synthetic items, service account, Environment "no-kid-skipped" + all secrets.
 # Secret values are piped as JSON on stdin (never on the command line, never printed).
 set -euo pipefail
 
-VAULT="Holiday Help"
+VAULT="Holiday Help"          # only what a form needs; the app can read it
+DOCS_VAULT="Family Documents"  # the service account must never get this one
+APPS_VAULT="Applications"      # the app writes confirmations here
 ENV_NAME="no-kid-skipped"
 PUBLIC_URL="${PUBLIC_URL:-https://put-affordable-san-mile.trycloudflare.com}"
 
@@ -31,7 +33,7 @@ set -a; . ./.env.local; set +a
 json() { python3 -c 'import json,sys; print(json.dumps({"value": sys.argv[1]}))' "$1"; }
 
 echo "1/5 Vault"
-op vault get "$VAULT" >/dev/null 2>&1 || op vault create "$VAULT" >/dev/null
+for v in "$VAULT" "$DOCS_VAULT" "$APPS_VAULT"; do op vault get "$v" >/dev/null 2>&1 || op vault create "$v" >/dev/null; done
 
 echo "2/5 Items (synthetic data only)"
 TOTP_URI="otpauth://totp/Bayview%20Portal%20(demo):${PORTAL_USER}?secret=${PORTAL_TOTP_SECRET}&issuer=Bayview%20Portal%20(demo)"
@@ -60,27 +62,27 @@ op item create --vault "$VAULT" --category "Secure Note" --title "My story" \
   "notesPlain=DEMO: I work two part-time jobs and want my two kids to have something to open this year." >/dev/null
 printf 'SYNTHETIC DEMO DOCUMENT\nProof of address for a fictional family, ZIP 94103.\n' > /tmp/proof-of-address.txt
 printf 'SYNTHETIC DEMO DOCUMENT\nReport card for a fictional child, grade 4.\n' > /tmp/report-card.txt
-op document create /tmp/proof-of-address.txt --vault "$VAULT" --title "Proof of address (synthetic)" >/dev/null
-op document create /tmp/report-card.txt --vault "$VAULT" --title "Report card (synthetic)" >/dev/null
+op document create /tmp/proof-of-address.txt --vault "$DOCS_VAULT" --title "Proof of address (synthetic)" >/dev/null
+op document create /tmp/report-card.txt --vault "$DOCS_VAULT" --title "Report card (synthetic)" >/dev/null
+op item create --vault "$VAULT" --category "Secure Note" --title "Document list (names only)" \
+  "notesPlain=$(printf 'Proof of address (synthetic)\nReport card (synthetic)')" >/dev/null
 rm -f /tmp/proof-of-address.txt /tmp/report-card.txt
 
 echo "3/5 Environment"
 ENV_ID=$(op environment create "$ENV_NAME" --format=json | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 
 put() { json "$2" | op environment secret create "$1" - --environment "$ENV_ID" >/dev/null; }
-for k in ELF_TOKEN_SCOUT ELF_TOKEN_MATCH ELF_TOKEN_APPLICATION ELF_TOKEN_FOLLOWUP ELF_TOKEN_SECONDCHANCE SESSION_SECRET PORTAL_USER PORTAL_PASSWORD PORTAL_TOTP_SECRET INBOX_USER INBOX_PASSWORD; do
-  [ -n "${!k:-}" ] && put "$k" "${!k}"
+for k in ELF_TOKEN_SCOUT ELF_TOKEN_MATCH ELF_TOKEN_APPLICATION ELF_TOKEN_FOLLOWUP ELF_TOKEN_SECONDCHANCE SESSION_SECRET PARENT_PASSCODE PORTAL_USER PORTAL_PASSWORD PORTAL_TOTP_SECRET INBOX_USER INBOX_PASSWORD; do
+  if [ -n "${!k:-}" ]; then put "$k" "${!k}"; fi
 done
 put OP_VAULT_NAME "$VAULT"
 
-echo "4/5 Service account (read-only on $VAULT); token goes straight into the Environment"
-SA_TOKEN=$(op service-account create "nks-backend" --vault "$VAULT:read_items" --raw)
+echo "4/5 Service account (reads $VAULT, writes $APPS_VAULT, no access to $DOCS_VAULT); token goes straight into the Environment"
+SA_TOKEN=$(op service-account create "nks-backend" --vault "$VAULT:read_items" --vault "$APPS_VAULT:read_items,write_items" --raw)
 put OP_SERVICE_ACCOUNT_TOKEN "$SA_TOKEN"; unset SA_TOKEN
 
 echo "5/5 API keys (typing is hidden; press Enter to skip optional ones)"
 read -rsp "  XAI_API_KEY (required): " V; echo; [ -n "$V" ] && put XAI_API_KEY "$V"
-read -rsp "  STRIPE_SECRET_KEY (test, optional): " V; echo; [ -n "$V" ] && put STRIPE_SECRET_KEY "$V"
-read -rsp "  STRIPE_PUBLISHABLE_KEY (test, optional): " V; echo; [ -n "$V" ] && put STRIPE_PUBLISHABLE_KEY "$V"
 unset V
 
 echo

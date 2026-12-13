@@ -1,36 +1,24 @@
-# Grok Bot setup: "Holiday Help Desk" (Person A, about 25 min)
+# Grok Bot setup (about 15 minutes)
 
-Prereqs:
-- Grok Bot desktop and phone apps, signed in to the demo account.
-- The app's public URL (`npm run tunnel` prints `https://<name>.trycloudflare.com`). Grok Bot's browser runs in the cloud and can't reach localhost. Replace `<PUBLIC_URL>` in every skill with it.
+You need Grok Bot on your computer and phone, and the app's public address. Grok Bot runs in the cloud and can't reach localhost:
+```
+npm run tunnel
+```
+Replace `<PUBLIC_URL>` in each skill with the `https://….trycloudflare.com` address it prints. The address changes every time the tunnel restarts.
 
-1. **Connect 1Password.** Grok Bot → Connect apps → Password Managers → 1Password → Connect. Use the 1Password account that holds the "Holiday Help" vault.
-2. **Create 5 bots.** Scout Elf, Match Elf, Application Elf, Follow-up Elf, Second-Chance Elf. Optional avatars from Grok Imagine.
-3. **Create the group chat** "Holiday Help Desk" and add all five bots and the parent.
-4. **Shared memory.** Open `<PUBLIC_URL>/app/privacy`, copy the "What the elves remember" text, and save it as shared memory. Nothing else goes in.
-5. **Save the skills.** Type `/` in the desktop app and create these, each with `grok/skills/_common.md` pasted first:
+1. **Put the logins in your own vault.** `npm run op:items` adds "No Kid Skipped elf inbox" and "Bayview Holiday Toy Portal (demo)" to your Private vault. Grok Bot's 1Password connection doesn't offer logins from shared vaults. Set the website on both items to your `<PUBLIC_URL>`.
+2. **Connect 1Password** in Grok Bot: Connect apps, Password Managers, 1Password. If it isn't listed, the rollout hasn't reached your account. Skip it; Scout still works through the Grok API.
+3. **Make two bots**: Scout Elf and Notifier Elf. Paste `grok/skills/_common.md` first, then the skill:
 
-   | Skill | Bot | File |
+   | Bot | Skill file | Routine |
    |---|---|---|
-   | `/extract-program-facts` | Scout | `grok/skills/scout.md` |
-   | `/match-family` | Match | `grok/skills/match.md` |
-   | `/prepare-application` | Application | `grok/skills/application.md` |
-   | `/check-for-changes` | Follow-up | `grok/skills/followup.md` |
-   | `/second-chance` | Second-Chance | `grok/skills/secondchance.md` |
+   | Scout Elf | `grok/skills/scout.md` | Every day at 7 AM |
+   | Notifier Elf | `grok/skills/followup.md` | **Webhook trigger** |
 
-6. **Routines.**
-   - Scout: daily 7:00 AM (demo: every 30 min).
-   - Follow-up: daily 8:00 AM (demo: every 30 min).
-   - Second-Chance: daily from Dec 20.
-7. **Approvals.** Turn on "ask before submitting forms" for the Application Elf, so the Grok Bot approval appears on the parent's phone.
-8. **Backup tokens** (only if signing in to `/inbox` fails): each elf's `ELF_TOKEN_*` is in the 1Password Environment `no-kid-skipped`. Give each bot only its own token.
+   Optional third bot: Form Elf with `grok/skills/application.md`, to show 1Password filling a login live.
+4. **Connect the Notifier.** Ask the bot for a webhook trigger, open the routine, and copy the address and the key from its Webhook section into the 1Password Environment as `GROK_BOT_WEBHOOK_URL` and `GROK_BOT_WEBHOOK_KEY`. Leave out the word "Bearer". Restart the app.
 
-## Gate test (do this first, then screen-record it)
-1. Application Elf: "Open `<PUBLIC_URL>/portal/login` and sign in with 1Password."
-2. The approval appears on the parent's phone. 1Password fills the username, password and one-time code. The portal shows "Signed in".
-3. In the app, the Proof drawer shows the portal TOTP time.
-
-If step 2 doesn't happen, write FAILED in PROGRESS.md with what you saw. The demo then uses the app's "Simulate" buttons, which the UI labels as simulated.
-
-## Honest line for the stage
-"The five elves split the work. They are not security boundaries, because they share one computer. Security comes from 1Password: the elves never hold a password, and every sign-in and submission needs the parent's approval."
+## Check it works
+1. Tell Scout Elf: "Run your search now." Programs appear in the app without the Simulated tag.
+2. In the app: fill in the Bayview form, approve it, then Demo control, "Draw the Bayview lottery". Your phone gets a message from Notifier Elf.
+3. Reply "I'll go". The app shows "You answered this in Grok Bot."

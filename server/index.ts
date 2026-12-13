@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import { existsSync, readFileSync } from 'node:fs';
 import { loadLocalEnv } from './env';
 
-loadLocalEnv(); // non-secret local defaults from .env.local; never overrides variables injected by `op run`
+loadLocalEnv(); loadLocalEnv('.env'); // non-secret local defaults from .env.local; never overrides variables injected by `op run`
 
 const { coreRoutes } = await import('./core/routes');
 const { portalRoutes } = await import('./portal/routes');
@@ -24,4 +24,8 @@ if (existsSync('dist/index.html')) {
 }
 
 const port = Number(process.env.PORT || 8787);
-serve({ fetch: app.fetch, port }, () => console.log(`No Kid Skipped on http://localhost:${port}`));
+const { dropRefusedKey } = await import('./xai/index'); await dropRefusedKey();
+const { adoptPortalAccount } = await import('./onepassword/family'); await adoptPortalAccount();
+const { recover } = await import('./core/flows');
+// overrideGlobalObjects off: the 1Password SDK needs the real Request and fails with "error sending request" otherwise.
+serve({ fetch: app.fetch, port, overrideGlobalObjects: false }, () => { console.log(`WishRelay on http://localhost:${port}`); recover(); });

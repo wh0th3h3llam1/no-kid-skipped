@@ -1,5 +1,5 @@
 {
-  "name": "no-kid-skipped",
+  "name": "wishrelay",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,9 +7,10 @@
     "dev:api": "tsx watch server/index.ts",
     "dev:web": "vite",
     "build": "vite build",
-    "start": "NODE_ENV=production tsx server/index.ts",
-    "start:op": "op run --environment \"$OP_ENVIRONMENT_ID\" -- env OP_RUN_ACTIVE=1 npm start",
+    "start": "tsx server/index.ts",
+    "start:op": "node scripts/start-op.mjs",
     "tunnel": "cloudflared tunnel --url http://localhost:8787",
+    "op:items": "node scripts/op-items.mjs",
     "secrets:init": "node scripts/gen-local-secrets.mjs",
     "leakcheck": "node scripts/leakcheck.mjs",
     "demo:reset": "node scripts/demo-reset.mjs",

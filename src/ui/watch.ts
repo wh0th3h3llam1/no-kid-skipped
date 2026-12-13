@@ -23,25 +23,26 @@ export function startWatching() {
     const p = prev; prev = s; if (!p) return;
     const feed = useFeed.getState().push;
     if (s.programs.length === 0 && p.programs.length > 0) { useFeed.getState().clear(); return; }
-    for (const r of s.programs) if (!p.programs.some((x) => x.id === r.id)) feed({ elf: 'scout', text: `Found ${r.name}. Rule quoted from the official page.`, simulated: r.simulated });
+    for (const r of s.programs) if (!p.programs.some((x) => x.id === r.id)) feed({ elf: 'scout', text: `Found ${r.name}.${r.quote_verified ? ' Its quote is on the official page.' : ''}`, simulated: r.simulated });
     for (const [id, c] of Object.entries(s.checks)) if (!p.checks[id]) feed({ elf: 'system', text: `${c.source === 'xai' ? 'xAI' : 'Rules-only'} check on ${programName(s, id)}: ${c.ok ? 'every rule has its quote' : 'missing a quote, sent back to Scout'}.` });
     for (const [id, v] of Object.entries(s.verdicts)) if (!p.verdicts[id] || p.verdicts[id].verdict !== v.verdict) feed({ elf: 'match', text: `${programName(s, id)}: ${verdictLabel[v.verdict]}. ${v.reason}`, simulated: v.simulated });
     for (const a of s.approvals) {
       const before = p.approvals.find((x) => x.id === a.id);
       if (!before && a.status === 'pending') {
         feed({ elf: a.elf, text: `Asks you to approve: ${approvalLabel[a.kind].toLowerCase()} (${programName(s, a.programId)}).`, simulated: a.simulated });
-        toast(`${ELF_NAMES[a.elf]} needs your approval`, { description: `${approvalLabel[a.kind]}. Approve on your phone in ${a.via === '1password' ? '1Password' : a.via === 'grok' ? 'Grok Bot' : 'the app'}.` });
+        toast(`${ELF_NAMES[a.elf]} needs your approval`, { description: `${approvalLabel[a.kind]}. ${a.via === '1password' ? 'Approve on your phone in 1Password' : a.via === 'grok' ? 'Approve in Grok Bot' : 'Review the form, then approve it here'}.` });
       } else if (before && before.status !== a.status) feed({ elf: 'you', text: `${a.status === 'approved' ? 'Approved' : 'Denied'}: ${approvalLabel[a.kind].toLowerCase()}.` });
     }
     for (const a of s.applications) {
       const before = p.applications.find((x) => x.id === a.id);
       if (!before || before.status !== a.status) {
-        feed({ elf: 'application', text: `${programName(s, a.programId)}: ${appLabel[a.status]}.`, simulated: a.simulated });
-        if (a.status === 'your_turn') toast('Your turn', { description: 'Fill the identity fields with 1Password autofill. The elf never sees them.' });
+        feed({ elf: ['accepted', 'waitlisted', 'declined', 'pickup_scheduled', 'received'].includes(a.status) ? 'followup' : 'application', text: `${programName(s, a.programId)}: ${appLabel[a.status]}.`, simulated: a.simulated });
+        if (a.status === 'your_turn') toast('Your turn', { description: 'Form Elf can fill the rest from 1Password.' });
+        if (a.status === 'accepted') toast.success(`${programName(s, a.programId)} selected you`, { description: 'Can you pick up? Choose an answer on the Applications page.', duration: 10000 });
         if (a.status === 'submitted') toast.success(`${programName(s, a.programId)} submitted`);
       }
     }
-    for (const l of s.leads) if (!p.leads.some((x) => x.id === l.id)) feed({ elf: 'secondchance', text: `New second chance: ${l.title}.`, simulated: l.simulated });
+    for (const l of s.leads) if (!p.leads.some((x) => x.id === l.id)) feed({ elf: 'scout', text: `Another place to try: ${l.title}.`, simulated: l.simulated });
     for (const id of Object.keys(s.elves) as ElfId[]) {
       const a = s.elves[id], b = p.elves[id];
       if (b && a.line !== b.line && id === 'followup') toast(`${ELF_NAMES.followup}`, { description: a.line });

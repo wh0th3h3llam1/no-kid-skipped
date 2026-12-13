@@ -33,14 +33,14 @@ export function ProofDrawer({ open, onClose }: { open: boolean; onClose: () => v
           <Row label="Leak check" ok={p.leakcheck ? p.leakcheck.matches === 0 : null}>
             {p.leakcheck ? <p><code>{p.leakcheck.matches}</code> matches in {p.leakcheck.files} files, {time(p.leakcheck.at)}</p> : <p>Run <code>npm run leakcheck</code>.</p>}
           </Row>
-          <Row label="1Password SDK (labels only)" ok={p.vault.source === 'service_account' && !p.vault.error}>
+          <Row label="1Password SDK" ok={p.vault.source === 'service_account' && !p.vault.error}>
             {p.vault.error && <p className="bad">{p.vault.error}</p>}
+            {p.vault.documentsLocked && <p>The document vault is out of this account's reach.</p>}
             <ul className="plain">{p.vault.entries.map((e) => <li key={e.itemTitle}><strong>{e.itemTitle}</strong> <span className="muted">{e.category}</span><br /><span className="small">{e.fieldLabels.join(', ') || 'no labelled fields'}</span></li>)}</ul>
-            <p className="small">Field values are never read into this app.</p>
+            <p className="small">This list holds names and labels. Values are read only while a form is being filled, and are never saved.</p>
           </Row>
-          <Row label="Stripe" ok={p.stripe.mode !== 'unconfigured'}><p>Mode: <code>{p.stripe.mode}</code></p><p>Last session: <code>{p.stripe.lastSessionId ?? 'none yet'}</code></p></Row>
           <Row label="Portal login + one-time code" ok={p.portal.lastTotpOkAt ? true : null}><p>Last login: {time(p.portal.lastLoginAt) || 'none yet'}</p><p>Last valid code: {time(p.portal.lastTotpOkAt) || 'none yet'}</p></Row>
-          <Row label="Parent notifications" ok={p.notify.channel === 'email' ? true : null}><p>Channel: {p.notify.channel === 'email' ? 'email' : 'server log (email not configured)'}</p></Row>
+          <Row label="Parent notifications" ok={p.notify.lastAt ? p.notify.channel === 'grok_bot' : null}><p>{p.notify.channel === 'grok_bot' ? 'Sent to Grok Bot by webhook' : 'Shown in the app only'}{p.notify.lastAt ? `, ${time(p.notify.lastAt)}` : ''}</p>{p.notify.error && <p className="bad">{p.notify.error}</p>}</Row>
         </dl>
       )}
     </Sheet>

@@ -12,12 +12,11 @@ import { AppShell } from './app/AppShell';
 import { Workshop } from './app/Workshop';
 import { Applications } from './app/Applications';
 import { Kids } from './app/Kids';
-import { SecondChance } from './app/SecondChance';
+import { Documents } from './app/Documents';
+import { ParentGate } from './app/ParentGate';
 import { Privacy } from './app/Privacy';
 import { Onboarding } from './app/Onboarding';
 import { Landing } from './public/Landing';
-import { Give } from './public/Give';
-import { GiveThanks } from './public/GiveThanks';
 
 function ScrollReset() {
   const { pathname } = useLocation();
@@ -34,14 +33,13 @@ function Root() {
       <ScrollReset />
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/start" element={<Onboarding />} />
-        <Route path="/give" element={<Give />} />
-        <Route path="/give/thanks" element={<GiveThanks />} />
-        <Route path="/app" element={<AppShell />}>
+        <Route path="/start" element={<ParentGate><Onboarding /></ParentGate>} />
+        {/* Donor pages (public/Give*.tsx) are switched off along with payments. */}
+        <Route path="/app" element={<ParentGate><AppShell /></ParentGate>}>
           <Route index element={<Workshop />} />
           <Route path="applications" element={<Applications />} />
           <Route path="kids" element={<Kids />} />
-          <Route path="second-chance" element={<SecondChance />} />
+          <Route path="documents" element={<Documents />} />
           <Route path="privacy" element={<Privacy />} />
         </Route>
         <Route path="*" element={<main className="page"><h1>Not here</h1><p><a href="/">Back to the workshop</a></p></main>} />

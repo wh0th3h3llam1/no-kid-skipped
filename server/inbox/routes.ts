@@ -10,7 +10,7 @@ import { ELVES, ELF_NAMES, type ElfId } from '../../shared/types';
 const sessions = new Set<string>();
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
 const page = (title: string, inner: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} · No Kid Skipped elf inbox</title><link rel="icon" href="data:,">
+<title>${esc(title)} · WishRelay elf inbox</title><link rel="icon" href="data:,">
 <style>:root{--paper:#efe6d4;--ink:#24180f;--line:rgb(36 24 15/.25);--red:#8f2620;--holly:#2e5a3a}
 html,body{overflow-x:clip}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main{max-width:720px;margin:40px auto;padding:28px;border:1px solid var(--ink);border-radius:14px;background:#fbfaf6}
@@ -37,7 +37,7 @@ inboxRoutes.post('/login', async (c) => {
 const form = (msg = '', elf: ElfId = 'scout', json = '') => page('Submit', `<h1>Submit elf work</h1>${msg}
 <form method="post" action="/inbox/submit"><label for="elf">Elf</label><select id="elf" name="elf">${ELVES.map((e) => `<option value="${e}"${e === elf ? ' selected' : ''}>${ELF_NAMES[e]}</option>`).join('')}</select>
 <label for="json">JSON</label><textarea id="json" name="json" spellcheck="false" placeholder='{"records": [ ... ]}'>${esc(json)}</textarea>
-<p class="hint">Scout: {"records": [...]} · Match: {"verdicts": [...]} · Application: {"programId","event"} · Follow-up: {"programId","status","pickup"} · Second-Chance: {"leads": [...]}</p>
+<p class="hint">Scout: {"records": [...], "lessons": [...]} · Match: {"verdicts": [...]} · Form: {"programId","event"} · Notifier: {"programId","status","pickup"} or {"programId","pickupChoice"}</p>
 <button type="submit">Send to the workshop</button></form>
 <form method="post" action="/inbox/logout"><button type="submit">Sign out</button></form>`);
 inboxRoutes.get('/submit', (c) => (signedIn(c) ? c.html(form()) : c.redirect('/inbox/login')));

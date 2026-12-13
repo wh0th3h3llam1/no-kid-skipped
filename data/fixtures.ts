@@ -21,7 +21,7 @@ export const scoutRecords = (): ProgramRecord[] => [
     id: 'bayview', name: 'Bayview Holiday Toy Portal', url: '/portal/login', checked_at: now(), status: 'open',
     deadline: '2026-12-16', area: 'Bayview, San Francisco', age_limits: '0-12',
     required_docs: ['Photo ID', 'Proof of address'], apply_method: 'online portal',
-    pickup: 'Dec 19, 5-7 PM, Bayview Rec Center (T line)', duplicate_rule: null, eligibility_class: 'eligible',
+    pickup: 'Dec 19, 5-7 PM, Bayview Rec Center (T line)', duplicate_rule: null, eligibility_class: 'eligible', helper_pickup: 'yes',
     reason_quote: 'Open to San Francisco families with children ages 0 to 12. Apply online by December 16.', demo: true,
   },
   {

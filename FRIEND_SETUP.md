@@ -1,4 +1,4 @@
-# Run No Kid Skipped on a laptop that has 1Password (macOS)
+# Run WishRelay on a laptop that has 1Password (macOS)
 
 Needs: 1Password desktop app (signed in) with Settings → Developer → "Integrate with 1Password CLI" ON. A Business/Teams account if you want the service account.
 
@@ -48,7 +48,8 @@ Everything works; xAI/1Password show "not configured" in the Proof drawer.
 Owner (you), once, on my.1password.com:
 1. Vault **Holiday Help** → New item → **API Credential** (or Password) titled exactly **nks-secrets**.
    Add a field named exactly **XAI_API_KEY** (type: password/concealed) with the xAI key.
-2. Developer → **Service Accounts** → New → name `nks-backend` → vault **Holiday Help**, **Read** only → Create.
+2. Developer → **Service Accounts** → New → name `nks-backend` → vault **Holiday Help**, **Read** → vault **Applications** (create it first, empty), **Read and write** → Create.
+   Do **not** add **Family Documents**. Documents go in that vault, and the app refuses to connect if the service account can open it.
    Copy the `ops_…` token once and send it to your friend privately (1Password share link, not chat/email text).
 
 Friend, on their laptop:

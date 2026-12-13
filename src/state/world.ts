@@ -26,6 +26,8 @@ export type Cue =
 interface WorldState {
   snap: Snapshot | null;
   connected: boolean;
+  signedIn: boolean | null; // null until the server answers
+  setSignedIn: (v: boolean) => void;
   focus: Focus;
   step: Step;
   reducedMotion: boolean;
@@ -48,6 +50,8 @@ const upsert = <T,>(arr: T[], item: T, key: (t: T) => string) => {
 export const useWorld = create<WorldState>((set, get) => ({
   snap: null,
   connected: false,
+  signedIn: null,
+  setSignedIn: (signedIn) => set({ signedIn }),
   focus: null,
   step: 'hero',
   reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -84,6 +88,8 @@ export const useWorld = create<WorldState>((set, get) => ({
       case 'doc.shared': set({ snap: { ...s, docShares: upsert(s.docShares, e.share, (d) => d.id) } }); break;
       case 'summary.updated': set({ snap: { ...s, summary: e.summary } }); break;
       case 'admin.late': set({ snap: { ...s, demo: { ...s.demo, lateOpened: e.open } } }); if (e.open) push({ kind: 'late-open' }); break;
+      case 'document.updated': set({ snap: { ...s, documents: upsert(s.documents, e.document, (d) => d.id) } }); break;
+      case 'lesson.added': set({ snap: { ...s, lessons: upsert(s.lessons, e.lesson, (l) => l.id) } }); break;
       case 'proof.updated': set({ snap: { ...s, proof: e.proof } }); break;
       case 'reset': break; // caller refetches the snapshot
     }

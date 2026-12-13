@@ -1,4 +1,4 @@
-// The parent's home: the 3D sorting workshop behind a scroll story of live plates.
+// The parent's home: the 3D snow globe behind a scroll story of live plates.
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useWorld } from '../state/world';
@@ -8,7 +8,9 @@ import { ElfFeed, ElfRail } from '../ui/Elves';
 import { Icon } from '../ui/Icon';
 import { useStepTriggers } from '../ui/smooth';
 import { day, programName, time } from '../ui/format';
-import { act, ApprovalCard, AppStatusLine, DocShareForm, ProgramList, SimTag, Timeline, Verdict, YourTurn } from './parts';
+import { act, ApprovalCard, AppStatusLine, FillStatus, PickupCard, ProgramList, SimTag, Timeline, Verdict, YourTurn } from './parts';
+
+const findPrograms = () => api.runScout().then((r) => toast(r.message));
 
 export function Workshop() {
   const s = useWorld((st) => st.snap);
@@ -19,8 +21,10 @@ export function Workshop() {
 
   const pending = s.approvals.filter((a) => a.status === 'pending');
   const yourTurn = s.applications.filter((a) => a.status === 'your_turn');
+  const scouting = s.elves.scout?.state === 'searching';
+  const missing = s.documents.filter((d) => !d.itemTitle);
   const bay = s.programs.find((p) => p.id === 'bayview') ?? s.programs.find((p) => s.verdicts[p.id]?.verdict === 'eligible');
-  const eligibleNoApp = s.programs.filter((p) => s.verdicts[p.id]?.verdict === 'eligible' && p.status === 'open' && !s.applications.some((a) => a.programId === p.id));
+  const eligibleNoApp = s.programs.filter((p) => s.verdicts[p.id]?.verdict === 'eligible' && p.status === 'open' && p.guard?.level !== 'blocked' && !s.applications.some((a) => a.programId === p.id));
   const fu = s.elves.followup;
   const checked = s.programs.filter((p) => s.checks[p.id]);
 
@@ -33,10 +37,11 @@ export function Workshop() {
         <section className="stop stop-hero" data-step="hero">
           <div className="plate plate-hero">
             <h1>Your workshop is running.</h1>
-            <p className="lede">{s.summary?.text ?? 'Five elves look for holiday toy programs. You approve every step.'}</p>
+            <p className="lede">{s.summary?.text ?? 'Five elves find toy programs, fill the forms and watch for results. Only you can send one.'}</p>
             {s.summary && <p className="small">{s.summary.source === 'xai' ? `Written by xAI${s.summary.requestId ? `, request ${s.summary.requestId}` : ''}` : 'Rules-only summary (xAI not configured)'}{s.summary.at ? `, ${time(s.summary.at)}` : ''}</p>}
             <div className="row">
-              <button className="btn btn-dark" onClick={() => act('Summary', () => api.refreshSummary())}>Refresh today's summary</button>
+              <button className="btn btn-red" disabled={scouting} onClick={() => act('The search', findPrograms)}>{scouting ? 'Scout is searching' : 'Find programs'}</button>
+              <button className="btn btn-ghost" onClick={() => act('Summary', () => api.refreshSummary())}>Today's summary</button>
               {!s.household.onboarded && <Link className="btn btn-ghost" to="/start">Finish setup</Link>}
             </div>
           </div>
@@ -45,7 +50,7 @@ export function Workshop() {
         <section className="stop" data-step="find" id="find">
           <div className="plate">
             <h2>{s.programs.length ? `Scout found ${s.programs.length} program${s.programs.length === 1 ? '' : 's'}` : 'Scout is looking'}</h2>
-            <p>Read from official pages. Every rule comes with its quote. Pick one to see it on the belt.</p>
+            <p>Read from official pages. Every rule comes with its quote. Pick one to see its house.</p>
             <ProgramList s={s} />
           </div>
         </section>
@@ -83,37 +88,35 @@ export function Workshop() {
 
         <section className="stop" data-step="disclose" id="disclose">
           <div className="plate">
-            <h2>Only three facts leave home</h2>
+            <h2>Grok sees the basics, not your family</h2>
             <div className="two-col">
-              <div><h3 className="h-sm"><Icon name="upload" size={16} /> Shared with programs</h3>
-                <ul className="plain"><li>ZIP {s.household.zip}</li><li>Household of {s.household.ageBands.length + 1}</li><li>{s.household.ageBands.map((b) => `ages ${b.replace('-', '–')}`).join(' and ')}</li></ul></div>
+              <div><h3 className="h-sm"><Icon name="upload" size={16} /> Shared with Grok</h3>
+                <ul className="plain"><li>ZIP {s.household.zip}</li><li>Income range and language</li><li>Travel by {s.household.transport}</li><li>{s.household.ageBands.map((b) => `ages ${b.replace('-', '–')}`).join(' and ')}</li></ul></div>
               <div><h3 className="h-sm"><Icon name="lock" size={16} /> Stays in 1Password</h3>
-                <ul className="plain struck"><li>Names and birthdates</li><li>Documents and ID numbers</li><li>Your family story</li></ul></div>
+                <ul className="plain struck"><li>Name, address and phone</li><li>Documents and ID numbers</li><li>Your family story</li></ul></div>
             </div>
-            {bay && <p className="bring"><Icon name="doc" size={16} /> Bring to pickup: {bay.required_docs.join(', ') || 'nothing listed'}.</p>}
+            {s.programs.length > 0 && <p className="bring"><Icon name="lock" size={16} /> Privacy Guardian checked {s.programs.length} program{s.programs.length === 1 ? '' : 's'}. {s.programs.filter((p) => p.guard?.level === 'blocked').length || 'None'} stopped for asking too much or looking unsafe.</p>}
+            {s.documents.length > 0 && <p className="bring"><Icon name="doc" size={16} /> {missing.length ? `Still needed: ${missing.map((d) => d.requirement).join(', ')}.` : 'Every document is matched.'} <Link to="/app/documents">See documents</Link></p>}
             <button className="linklike" onClick={() => setFocus({ kind: 'drawer' })}>See the locked drawer</button>
           </div>
         </section>
 
         <section className="stop" data-step="approve" id="approve">
           <div className="plate plate-wide">
-            <h2>The safe never opens for an elf</h2>
-            <p>Application Elf asks to sign in. You approve on your phone, 1Password fills the login and one-time code, and the elf gets a sealed, signed-in page.</p>
-            {eligibleNoApp.map((p) => <div key={p.id} className="row"><span>{p.name} is eligible and open.</span><button className="btn btn-dark btn-sm" onClick={() => act('Starting', () => api.startApplication(p.id)).then((ok) => ok && toast('Application Elf is on it'))}>Ask Application Elf to apply</button></div>)}
-            {pending.length === 0 && yourTurn.length === 0 && !eligibleNoApp.length && <p className="empty">No approvals waiting.</p>}
+            <h2>It fills the form. You send it.</h2>
+            <p>Form Elf signs in with 1Password, fills every box and stops. The program can't receive anything until you approve it here.</p>
+            {eligibleNoApp.map((p) => <div key={p.id} className="row"><span>{p.name} is eligible and open.</span><button className="btn btn-dark btn-sm" onClick={() => act('Starting', () => api.startApplication(p.id)).then((ok) => ok && toast('Form Elf is on it'))}>Fill in the form</button></div>)}
+            {pending.length === 0 && yourTurn.length === 0 && !eligibleNoApp.length && !s.applications.some((a) => a.status === 'draft' || a.status === 'signed_in') && <p className="empty">No approvals waiting.</p>}
+            {s.applications.map((a) => <FillStatus key={a.id} app={a} s={s} />)}
             {pending.map((a) => <ApprovalCard key={a.id} a={a} s={s} />)}
             {yourTurn.map((a) => <YourTurn key={a.id} app={a} s={s} />)}
-            {s.applications.length > 0 && (
-              <details className="details"><summary>Share a document with a program</summary><DocShareForm programs={s.programs.filter((p) => s.applications.some((a) => a.programId === p.id))} /></details>
-            )}
-            {s.docShares.length > 0 && <ul className="plain small">{s.docShares.map((d) => <li key={d.id}>{d.itemName} shared with {d.recipientNote} for {programName(s, d.programId)}, expires {day(d.expiresAt)}</li>)}</ul>}
           </div>
         </section>
 
         <section className="stop" data-step="watch" id="watch">
           <div className="plate">
-            <h2>Follow-up reports only changes</h2>
-            <p>A routine re-checks every program and messages your phone. Quiet days stay quiet.</p>
+            <h2>Notifier speaks up when it matters</h2>
+            <p>You hear about results, pickup changes and openings. Quiet days stay quiet.</p>
             <p className="quote-line"><Icon name="bell" size={16} /> {fu?.line || 'No changes yet.'} <SimTag on={fu?.simulated} /></p>
             {s.applications.length > 0 && <ul className="plain">{s.applications.map((a) => <li key={a.id}>{programName(s, a.programId)}: <AppStatusLine app={a} /></li>)}</ul>}
             <div className="demo-inline">
@@ -125,18 +128,18 @@ export function Workshop() {
 
         <section className="stop" data-step="second" id="second">
           <div className="plate">
-            <h2>When a program is full</h2>
-            <p>Second-Chance Elf joins waitlists, finds late and Three Kings Day drives, and, only if you say so, lets a donor give a wish.</p>
-            {s.leads.length ? <ul className="leads">{s.leads.map((l) => <li key={l.id}><strong>{l.title}</strong>{l.date ? `, ${day(l.date)}` : ''}<p className="small">{l.detail}</p><SimTag on={l.simulated} /></li>)}</ul> : <p className="empty">No second chances needed yet.</p>}
-            <Link className="btn btn-ghost" to="/app/second-chance">Share wishes with donors</Link>
+            <h2>It gets better at searching</h2>
+            <p>Scout saves what it learns about each website and reads those notes before the next search.</p>
+            {s.lessons.length ? <ul className="lessons">{s.lessons.slice(-3).map((l) => <li key={l.id}><p>{l.text}</p><p className="small">Used in {l.used} later {l.used === 1 ? 'search' : 'searches'}</p></li>)}</ul> : <p className="empty">No tips saved yet.</p>}
           </div>
         </section>
 
         <section className="stop" data-step="pickup" id="pickup">
           <div className="plate">
-            <h2>{bay?.pickup ? bay.pickup.split(',').slice(0, 2).join(',') : 'Pickup day'}</h2>
+            <h2>Pickup day</h2>
+            {s.applications.map((a) => <PickupCard key={a.id} app={a} s={s} />)}
             {bay ? <Timeline s={s} programId={bay.id} /> : <p className="empty">Your pickup timeline appears once a program accepts you.</p>}
-            <p className="small">Received and pickup steps on the Bayview portal are demo data.</p>
+            <p className="small">Bayview is a demo program. Its lottery and pickup are demo data.</p>
           </div>
         </section>
       </main>

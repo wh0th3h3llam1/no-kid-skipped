@@ -14,12 +14,22 @@ let modelPromise: Promise<string | null> | null = null;
 
 function getClient(): OpenAI | null {
   if (!process.env.XAI_API_KEY) return null;
-  if (!client) client = new OpenAI({ apiKey: process.env.XAI_API_KEY, baseURL: process.env.XAI_BASE_URL || 'https://api.x.ai/v1', timeout: 20_000, maxRetries: 1 });
+  if (!client) client = new OpenAI({ apiKey: process.env.XAI_API_KEY, baseURL: process.env.XAI_BASE_URL || 'https://api.x.ai/v1', timeout: 10_000, maxRetries: 0 });
   return client;
 }
 
 export function xaiProof(): XaiProof {
-  return { ...proof, configured: Boolean(process.env.XAI_API_KEY), model: resolvedModel ?? process.env.XAI_MODEL ?? null, error: process.env.XAI_API_KEY ? proof.error : 'XAI_API_KEY not set (load it from the 1Password Environment with op run)' };
+  return { ...proof, configured: Boolean(process.env.XAI_API_KEY), model: resolvedModel ?? process.env.XAI_MODEL ?? null, error: process.env.XAI_API_KEY ? proof.error : refused || 'XAI_API_KEY not set (load it from the 1Password Environment with op run)' };
+}
+
+/** A key xAI refuses would make every step wait and fail. Test it once at startup; if it is refused, run without it and say so. */
+let refused = '';
+export async function dropRefusedKey() {
+  if (!process.env.XAI_API_KEY) return;
+  const { error } = await modelCheck();
+  if (!/^HTTP 40[013]/.test(error ?? '')) return;
+  refused = 'xAI refused this API key. Create one at console.x.ai, put it in .env and restart.';
+  process.env.XAI_API_KEY = ''; client = null; console.warn(`[xai] ${refused}`);
 }
 
 /** GET /v1/models; picks XAI_MODEL if available, else the newest grok-4* model, else the first grok model listed. */
@@ -29,7 +39,8 @@ export async function modelCheck(): Promise<{ model: string | null; available: s
   try {
     const available: string[] = [];
     for await (const m of c.models.list()) available.push(m.id);
-    const wanted = process.env.XAI_MODEL;
+    // Short checks use a quick model; Scout's web search uses XAI_MODEL (see agents/scout.ts).
+    const wanted = process.env.XAI_FAST_MODEL || available.filter((id) => /^grok-4.*non-reasoning/.test(id)).sort().at(-1) || process.env.XAI_MODEL || 'grok-4.7';
     let model: string | null = null;
     if (wanted && available.includes(wanted)) model = wanted;
     else {
@@ -37,7 +48,7 @@ export async function modelCheck(): Promise<{ model: string | null; available: s
       const anyGrok = available.filter((id) => /^grok/.test(id) && !/image|vision|imagine|embed/i.test(id)).sort().reverse();
       model = grok4[0] ?? anyGrok[0] ?? available[0] ?? null;
     }
-    resolvedModel = model; proof.model = model; proof.error = wanted && model !== wanted ? `XAI_MODEL "${wanted}" not listed; using ${model}` : null;
+    resolvedModel = model; proof.model = model; proof.error = process.env.XAI_FAST_MODEL && model !== wanted ? `XAI_FAST_MODEL "${wanted}" not listed; using ${model}` : null;
     return { model, available, error: proof.error };
   } catch (e) {
     const msg = errMsg(e); proof.error = msg; return { model: null, available: [], error: msg };
@@ -46,13 +57,13 @@ export async function modelCheck(): Promise<{ model: string | null; available: s
 
 async function model(): Promise<string | null> {
   if (resolvedModel) return resolvedModel;
-  if (!modelPromise) modelPromise = modelCheck().then((r) => r.model ?? process.env.XAI_MODEL ?? null).finally(() => { modelPromise = null; });
+  if (!modelPromise) modelPromise = modelCheck().then((r) => r.model).finally(() => { modelPromise = null; });
   return modelPromise;
 }
 
 function errMsg(e: unknown): string {
   const any = e as { status?: number; message?: string };
-  const m = (any?.message || String(e)).replace(/xai-[A-Za-z0-9]+/g, 'xai-***'); // never echo a key
+  const m = (any?.message || String(e)).replace(/(xai-|grok_)[A-Za-z0-9_]+/g, '$1***'); // never echo a key
   return any?.status ? `HTTP ${any.status}: ${m.slice(0, 160)}` : m.slice(0, 160);
 }
 
@@ -107,9 +118,9 @@ export async function checkRecord(r: ProgramRecord): Promise<CheckResult> {
     `check:${r.id}:${r.checked_at}:${r.status}`,
     'You audit records that an AI agent extracted from official holiday toy program web pages. ' +
       'Check (1) that every required field is present and plausible: name, url, status, area, age_limits, apply_method, and deadline when status is open; ' +
-      '(2) that every rule or status claim (status, duplicate_rule, eligibility) is backed by a verbatim quote in reason_quote. ' +
+      '(2) that every rule or status claim (status, duplicate_rule) is backed by a verbatim quote in reason_quote. ' +
       'Never guess eligibility or invent facts. Reply as JSON: {"missing": string[] field names, "unquoted": string[] rule names lacking a verbatim quote, "note": one plain sentence for a parent}.',
-    JSON.stringify(r),
+    JSON.stringify({ ...r, eligibility_class: undefined, guard: undefined }), // those two are our own opinions, not claims from the page
   );
   if (!res) {
     const ok = !base.missing.length && !base.unquoted.length;
