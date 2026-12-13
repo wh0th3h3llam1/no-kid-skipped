@@ -37,10 +37,3 @@ npm run tunnel            # public URL for Grok Bot's cloud browser
 5. Open Proof to show the xAI request id, `op run` status, leak check, vault labels and Grok Bot alerts.
 
 Reset: `npm run demo:reset`. Leak check: `npm run leakcheck`.
-
-## Limitations (honest)
-- 1Password for Agents fills logins and one-time codes only. Identity fields, the story and documents are handled by the parent (autofill pause, item sharing).
-- Masked Email, Families and Watchtower are steps done in the 1Password apps, recorded here, not called through an API.
-- "Simulated" tags mark elf steps played by the demo controls, not by Grok Bot.
-- The Bayview portal is a fictional demo site. Program facts are demo data.
-- Database is `node:sqlite` (single file). SMS is not wired (carrier registration pending), so notifications go by email or log.
