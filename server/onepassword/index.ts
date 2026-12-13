@@ -2,7 +2,7 @@
 // HARD RULE: returns item titles, categories and field LABELS only. Field values are never stored, logged or returned:
 // the SDK hands us whole items, and we copy out `title` and discard the rest immediately.
 import { existsSync, readFileSync } from 'node:fs';
-import { opClient, DOCS_VAULT, DOC_LIST } from './family';
+import { opClient, retry, isNetworkError, DOCS_VAULT, DOC_LIST } from './family';
 import type { VaultIndexEntry } from '../../shared/types';
 
 type Result = { source: 'service_account' | 'unavailable'; entries: VaultIndexEntry[]; error: string | null; documents?: string[]; documentsLocked?: boolean | null };
@@ -20,15 +20,15 @@ export async function listVaultLabels(): Promise<Result> {
   const vaultName = process.env.OP_VAULT_NAME || 'Holiday Help';
   try {
     const client = await opClient();
-    const vaults = await client.vaults.list();
+    const vaults = await retry(() => client.vaults.list());
     const vault = vaults.find((v) => v.title === vaultName);
     if (!vault) return remember({ source: 'unavailable', entries: [], error: `Vault "${vaultName}" not visible to this service account` });
     // Documents live in their own vault. If this account can open it, stop: the separation isn't in place.
     if (vaults.some((v) => v.title === DOCS_VAULT())) return remember({ source: 'unavailable', entries: [], documentsLocked: false, error: `The service account can open "${DOCS_VAULT()}". Make a new one without it.` });
-    const overviews = await client.items.list(vault.id);
+    const overviews = await retry(() => client.items.list(vault.id));
     const entries: VaultIndexEntry[] = []; let documents: string[] = [];
     for (const o of overviews) {
-      const item = await client.items.get(vault.id, o.id);
+      const item = await retry(() => client.items.get(vault.id, o.id));
       if (item.title === DOC_LIST) documents = (item.notes || '').split('\n').map((l) => l.trim().slice(0, 80)).filter(Boolean).slice(0, 40);
       const fieldLabels = item.fields.map((f) => f.title).filter((t): t is string => Boolean(t && t.trim()));
       if (String(item.category) === 'Document') return remember({ source: 'unavailable', entries: [], documentsLocked: false, error: `A document is in "${vaultName}". Move it to "${DOCS_VAULT()}", where agents can't reach it.` });
@@ -37,7 +37,8 @@ export async function listVaultLabels(): Promise<Result> {
     return remember({ source: 'service_account', entries, documents, documentsLocked: true, error: null });
   } catch (e) {
     const msg = String((e as Error)?.message || e).replace(/ops_[A-Za-z0-9_-]+/g, 'ops_***').slice(0, 200);
-    return remember({ source: 'unavailable', entries: [], error: `1Password SDK error: ${msg}` });
+    const failed: Result = { source: 'unavailable', entries: [], error: `1Password SDK error: ${msg}` };
+    return isNetworkError(msg) ? failed : remember(failed); // a dropped connection is tried again next time
   }
 }
 
