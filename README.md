@@ -2,7 +2,7 @@
 
 **One wish. Many helping hands.**
 
-Five Grok Bot elves find, match, apply, follow up and find second chances for holiday toy programs. 1Password keeps every password, document and personal story out of the elves' hands. Donors make up any shortfall by buying a child's wish.
+Five AI elves find holiday toy programs, check the rules, fill in the forms and watch for results. Live Grok searches official pages, and 1Password keeps passwords, documents and the family's story out of Grok's hands. Nothing is sent until a parent approves it. The family and the Bayview portal are made up for the demo.
 
 ## Run it
 ```bash
